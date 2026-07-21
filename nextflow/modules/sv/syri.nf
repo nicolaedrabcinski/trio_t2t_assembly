@@ -1,0 +1,32 @@
+process SYRI {
+    tag "${sample_id}_${hap}"
+    label 'process_medium'
+    publishDir { "${params.outdir}/sv/${sample_id}/syri" }, mode: 'copy'
+
+    input:
+    tuple val(sample_id), val(hap), path(assembly), path(ref)
+
+    output:
+    tuple val(sample_id), val(hap), path("syri.out"), emit: sv_calls
+    tuple val(sample_id), val(hap), path("syri.vcf"), emit: vcf
+    path "versions.yml", emit: versions
+
+    script:
+    """
+    minimap2 -ax asm5 -r2k ${ref} ${assembly} \\
+        | samtools sort > ${sample_id}_${hap}_vs_ref.bam
+    samtools index ${sample_id}_${hap}_vs_ref.bam
+
+    syri \\
+        -c ${sample_id}_${hap}_vs_ref.bam \\
+        -r ${ref} \\
+        -q ${assembly} \\
+        -F B \\
+        --prefix syri
+
+    cat <<-END_VERSIONS > versions.yml
+    "${task.process}":
+        syri: \$(syri --version 2>&1 | head -1)
+    END_VERSIONS
+    """
+}

@@ -1,0 +1,31 @@
+process QUAST {
+    tag "$group_name"
+    label 'process_medium'
+    publishDir { "${params.outdir}/analysis/tech_comparison/quast/${group_name}" }, mode: 'copy'
+
+    input:
+    val group_name
+    path assemblies
+    path reference
+
+    output:
+    path "report.tsv"  , emit: report
+    path "report.html" , emit: html
+    path "versions.yml", emit: versions
+
+    script:
+    def ref_flag = reference.name != 'NO_FILE' ? "--reference ${reference}" : ""
+    """
+    quast.py \\
+        ${ref_flag} \\
+        --min-contig 10000 \\
+        --threads ${task.cpus} \\
+        -o . \\
+        ${assemblies}
+
+    cat <<-END_VERSIONS > versions.yml
+    "${task.process}":
+        quast: \$(quast.py --version 2>&1 | head -1)
+    END_VERSIONS
+    """
+}

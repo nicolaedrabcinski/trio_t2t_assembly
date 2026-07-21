@@ -1,0 +1,26 @@
+process BAM_TO_FASTQ {
+    tag "$sample_id"
+    label 'process_medium'
+    publishDir "${params.outdir}/utils/bam2fastq", mode: 'symlink'
+
+    input:
+    tuple val(sample_id), path(bam)
+
+    output:
+    tuple val(sample_id), path("${sample_id}_R1.fastq.gz"), path("${sample_id}_R2.fastq.gz"), emit: reads
+    path "versions.yml", emit: versions
+
+    script:
+    """
+    samtools sort -n -@ ${task.cpus} -m 3G ${bam} | \\
+        samtools fastq -@ ${task.cpus} \\
+            -1 ${sample_id}_R1.fastq.gz \\
+            -2 ${sample_id}_R2.fastq.gz \\
+            -0 /dev/null -s /dev/null -N
+
+    cat <<-END_VERSIONS > versions.yml
+    "${task.process}":
+        samtools: \$(samtools --version | head -1 | sed 's/samtools //')
+    END_VERSIONS
+    """
+}

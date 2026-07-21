@@ -1,0 +1,29 @@
+process BWA_MEM {
+    tag "$sample_id"
+    label 'process_high'
+    publishDir { "${params.outdir}/polishing/${sample_id}/bwa" }, mode: 'symlink'
+
+    input:
+    tuple val(sample_id), val(hap), path(assembly), path(r1), path(r2)
+
+    output:
+    tuple val(sample_id), val(hap), path("${sample_id}_${hap}_short.bam"), path("${sample_id}_${hap}_short.bam.bai"), emit: bam
+    path "versions.yml", emit: versions
+
+    script:
+    """
+    bwa index ${assembly}
+    bwa mem \\
+        -t ${task.cpus} \\
+        ${assembly} ${r1} ${r2} \\
+    | samtools sort -@ ${task.cpus} -m 3G \\
+    > ${sample_id}_${hap}_short.bam
+    samtools index ${sample_id}_${hap}_short.bam
+
+    cat <<-END_VERSIONS > versions.yml
+    "${task.process}":
+        bwa: \$(bwa 2>&1 | grep Version | sed 's/Version: //')
+        samtools: \$(samtools --version 2>&1 | head -1 | sed 's/samtools //')
+    END_VERSIONS
+    """
+}

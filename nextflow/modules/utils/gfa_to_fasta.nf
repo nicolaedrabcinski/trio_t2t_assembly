@@ -1,0 +1,22 @@
+process GFA_TO_FASTA {
+    tag "$sample_id"
+    label 'process_low'
+    publishDir { "${params.outdir}/assembly/${sample_id}" }, mode: 'copy'
+
+    input:
+    tuple val(sample_id), val(hap), path(gfa)
+
+    output:
+    tuple val(sample_id), val(hap), path("${sample_id}_${hap}.fa"), emit: fasta
+    path "versions.yml", emit: versions
+
+    script:
+    """
+    awk '/^S/{print ">"\$2"\\n"\$3}' ${gfa} > ${sample_id}_${hap}.fa
+
+    cat <<-END_VERSIONS > versions.yml
+    "${task.process}":
+        awk: \$(awk --version | head -1)
+    END_VERSIONS
+    """
+}

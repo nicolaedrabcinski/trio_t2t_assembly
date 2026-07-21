@@ -1,0 +1,28 @@
+process MODKIT {
+    tag "${sample_id}_${hap}"
+    label 'process_high'
+    publishDir { "${params.outdir}/methylation/${sample_id}/modkit" }, mode: 'copy'
+
+    input:
+    tuple val(sample_id), val(hap), path(bam), path(bai), path(assembly)
+
+    output:
+    tuple val(sample_id), val(hap), path("${sample_id}_${hap}_cpg.bed"), emit: cpg_bed
+    path "versions.yml", emit: versions
+
+    script:
+    """
+    modkit pileup \\
+        ${bam} \\
+        ${sample_id}_${hap}_cpg.bed \\
+        --ref ${assembly} \\
+        --preset traditional \\
+        --threads ${task.cpus} \\
+        --filter-threshold 0.66
+
+    cat <<-END_VERSIONS > versions.yml
+    "${task.process}":
+        modkit: \$(modkit --version 2>&1 | head -1 | sed 's/mod_kit //')
+    END_VERSIONS
+    """
+}

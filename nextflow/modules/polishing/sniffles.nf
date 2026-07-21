@@ -1,0 +1,26 @@
+process SNIFFLES {
+    tag "$sample_id"
+    label 'process_medium'
+    publishDir { "${params.outdir}/polishing/${sample_id}/sniffles" }, mode: 'copy'
+
+    input:
+    tuple val(sample_id), val(hap), path(bam), path(bai)
+
+    output:
+    tuple val(sample_id), val(hap), path("${sample_id}_${hap}_sniffles.vcf.gz"), emit: vcf
+    path "versions.yml", emit: versions
+
+    script:
+    """
+    sniffles \\
+        --input ${bam} \\
+        --vcf ${sample_id}_${hap}_sniffles.vcf.gz \\
+        --threads ${task.cpus} \\
+        --sample-id ${sample_id}_${hap}
+
+    cat <<-END_VERSIONS > versions.yml
+    "${task.process}":
+        sniffles: \$(sniffles --version 2>&1 | head -1 | sed 's/Sniffles2, Version //')
+    END_VERSIONS
+    """
+}

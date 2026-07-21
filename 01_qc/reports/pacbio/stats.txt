@@ -1,0 +1,2 @@
+file                                             format  type   num_seqs         sum_len  min_len   avg_len  max_len      Q1      Q2      Q3  sum_gap     N50  N50_num  Q20(%)  Q30(%)  AvgQual  GC(%)  sum_n
+Daughter_PB_extracted/Daughter_PB_HiFi.fastq.gz  FASTQ   DNA   5,179,181  95,273,894,163       68  18,395.6   57,094  14,442  17,851  21,656        0  19,385   19,753   96.32   91.06    23.58  40.12      0

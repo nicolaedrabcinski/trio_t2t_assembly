@@ -1,0 +1,5 @@
+nextflow/work/
+nextflow/results/
+nextflow/.nextflow/
+*.log
+*.log.*
