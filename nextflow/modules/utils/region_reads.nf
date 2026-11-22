@@ -57,7 +57,7 @@ process REGION_READS {
     stub:
     def outs = type in ['hifi', 'ont'] ? "${sample}_${type}.fastq.gz" : "${sample}_${type}_R1.fastq.gz ${sample}_${type}_R2.fastq.gz"
     """
-    for f in ${outs}; do echo | gzip > \\$f; done
+    for f in ${outs}; do echo | gzip > \$f; done
     echo '"${task.process}": {stub: true}' > versions.yml
     """
 }
