@@ -22,6 +22,16 @@
 | 14 | Полировка T2T-пайплайном: winnowmap2, BWA, DeepVariant, Sniffles2, Iris/Jasmine, merfin, bcftools (2 раунда) | 1 раунд: winnowmap2 (риды своего гаплотипа) → DeepVariant 1.6.1 (docker) → hom-ALT PASS → merfin → bcftools consensus; SV-полировка (Sniffles/Iris) не включена | частично |
 | 15 | Оценка: Merqury, Inspector, CRAQ, Flagger, GCI, Juicebox | Merqury, Inspector, CRAQ, Flagger (HMM-Flagger 1.2.1, docker); GCI нет; Juicebox без Hi-C невозможен | почти готово |
 
+## Дополнения, которых нет в статье
+
+| Что | Зачем |
+|---|---|
+| `yak trioeval` (switch / hamming error) | точность фазирования гаплотипов по k-мерам родителей |
+| compleasm (BUSCO primates) | полнота по генам |
+| Таблица T2T-статуса по хромосомам, итоговый отчёт | сводка результатов рядом с целевыми числами статьи |
+
+В итоговом отчёте эти метрики помечены «¹». В статье есть, а у нас нет: GCI (v1.0). Версии отличаются: Verkko 2.3.2 (статья 1.4.1), hifiasm 0.25.0 (0.19.6), CRAQ 1.10 (1.0.9-alpha), Flagger 1.2.1 (0.3.3).
+
 ## Принципиальные ограничения
 - Покрытие: у статьи HiFi 103x + duplex 62x + ultra-long 216x; у нас HiFi 31,8x + ONT 17,5x. Безгэповый T2T получить маловероятно.
 - Нет Hi-C → шаг 5 заменяется шаблоном CHM13 (как и сказано в статье для контигов, не попавших в сборку).

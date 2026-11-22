@@ -1,3 +1,4 @@
+// Not in Sarashetti et al. 2025: extra gene-completeness metric added by this pipeline.
 // compleasm lineage data (BUSCO odb10), downloaded once into params.db_dir and kept there (storeDir)
 process COMPLEASM_DB {
     label 'process_low'

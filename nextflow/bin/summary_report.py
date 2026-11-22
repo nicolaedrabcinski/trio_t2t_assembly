@@ -104,14 +104,18 @@ def main():
                     m[h]["k-mer completeness"] = f"{float(parts[4]):.2f}%"
 
     metrics = list(dict.fromkeys(k for h in HAPS for k in m[h]))
+    # metrics this pipeline adds on top of the paper's evaluation
+    extra = lambda k: k in ("Switch error", "Hamming error") or k.startswith("compleasm")
     md = [f"# Assembly summary: {sample}", "",
           "| Metric | hap1 (paternal) | hap2 (maternal) | Target hap1 / hap2 (paper) |", "|---|---|---|---|"]
     tsv = ["metric\thap1_paternal\thap2_maternal"]
     for k in metrics:
         t = TARGETS.get(k)
         tgt = f"{t['hap1_paternal']} / {t['hap2_maternal']}" if t else ""
-        md.append(f"| {k} | {m[HAPS[0]].get(k, '-')} | {m[HAPS[1]].get(k, '-')} | {tgt} |")
+        label = f"{k} ¹" if extra(k) else k
+        md.append(f"| {label} | {m[HAPS[0]].get(k, '-')} | {m[HAPS[1]].get(k, '-')} | {tgt} |")
         tsv.append(f"{k}\t{m[HAPS[0]].get(k, '-')}\t{m[HAPS[1]].get(k, '-')}")
+    md += ["", "¹ Not in Sarashetti et al. 2025: added by this pipeline (yak trioeval, compleasm)."]
     for p in f.get("flagger", {}).values():
         md += ["", "## Flagger (diploid, HMM-Flagger)", "", "```", pathlib.Path(p).read_text().strip(), "```"]
     for h in HAPS:

@@ -1,3 +1,4 @@
+// Not in Sarashetti et al. 2025: extra phasing metric added by this pipeline.
 // Phasing accuracy of one haplotype with the parental yak dumps: switch (W) and hamming (H) error rates
 process YAK_TRIOEVAL {
     tag "${sample_id}_${hap}"
