@@ -11,13 +11,12 @@ workflow TEST_DATA {
                 file(params.gencode_gtf, checkIfExists: true))
 
     def rows = samplesheetRows()
-    def lanes = { r -> files(rowPath(r), checkIfExists: true).sort() }
     ch_long = channel.fromList(rows.findAll { r -> r.type in ['hifi', 'ont'] })
         .map { r -> [r.sample, r.role, r.type, file(rowPath(r), checkIfExists: true), [], r.coverage] }
     ch_short = channel.fromList(rows.findAll { r -> r.type == 'illumina_r1' })
         .map { r ->
             def r2 = rows.find { x -> x.sample == r.sample && x.type == 'illumina_r2' }
-            [r.sample, r.role, 'illumina', lanes(r), lanes(r2), '']
+            [r.sample, r.role, 'illumina', files(rowPath(r), checkIfExists: true).sort(), files(rowPath(r2), checkIfExists: true).sort(), '']
         }
     REGION_READS(ch_long.mix(ch_short), REGION_REFS.out.chm13)
 
