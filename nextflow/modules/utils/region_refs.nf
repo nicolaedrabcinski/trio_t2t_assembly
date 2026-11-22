@@ -6,8 +6,8 @@ process REGION_REFS {
     publishDir "${params.outdir}", mode: 'copy'
 
     input:
-    path chm13
-    path grch38
+    path chm13 , stageAs: 'chm13/*'
+    path grch38, stageAs: 'grch38/*'
     path gtf
 
     output:
