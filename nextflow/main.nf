@@ -12,6 +12,7 @@ nextflow.enable.dsl = 2
  *   --mode pacbio_only PacBio HiFi assembly: Hifiasm + Verkko (child)
  *   --mode combined    Full T2T: HiFi + ONT + trio k-mers + scaffolding + polishing
  *   --mode all         All modes + cross-technology comparison
+ *   --mode test_data   Build the real-data mini test (reads of a small CHM13 region) into --outdir
  */
 
 include { QC               } from './workflows/qc'
@@ -21,6 +22,7 @@ include { PACBIO_ASSEMBLY  } from './workflows/pacbio_assembly'
 include { COMBINED_ASSEMBLY } from './workflows/combined_assembly'
 include { TECH_COMPARISON  } from './workflows/comparison'
 include { CHECK_INPUTS     } from './workflows/check_inputs'
+include { TEST_DATA        } from './workflows/test_data'
 
 workflow {
 
@@ -34,7 +36,7 @@ workflow {
   Output   : ${params.outdir}
 """.stripIndent()
 
-    def valid_modes = ['qc', 'sr_only', 'ont_only', 'pacbio_only', 'combined', 'all']
+    def valid_modes = ['qc', 'sr_only', 'ont_only', 'pacbio_only', 'combined', 'all', 'test_data']
     if (!valid_modes.contains(params.mode)) {
         error "Invalid --mode '${params.mode}'. Valid: ${valid_modes.join(', ')}"
     }
@@ -47,6 +49,11 @@ workflow {
 
     // checksums of the delivered reads, in every mode (cached after the first run)
     CHECK_INPUTS()
+
+    if (params.mode == 'test_data') {
+        TEST_DATA()
+        ch_versions = ch_versions.mix(TEST_DATA.out.versions)
+    }
 
     if (params.mode == 'qc' || params.mode == 'all') {
         QC()

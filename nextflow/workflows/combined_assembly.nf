@@ -29,6 +29,21 @@ include { SVIM_ASM                                 } from '../modules/sv/svim_as
 include { JASMINE_MERGE                            } from '../modules/sv/jasmine'
 include { REPEATMASKER                             } from '../modules/annotation/repeatmasker'
 include { LIFTOFF                                  } from '../modules/annotation/liftoff'
+include { MERYL_HISTOGRAM                          } from '../modules/kmer/meryl_histogram'
+include { YAK_TRIOBIN                              } from '../modules/kmer/yak_triobin'
+include { TELOMERE_PATCH                           } from '../modules/utils/telomere_patch'
+include { WINNOWMAP2 as WINNOWMAP2_DV              } from '../modules/polishing/winnowmap2'
+include { SAMTOOLS_FAIDX as SAMTOOLS_FAIDX_DV      } from '../modules/utils/samtools_faidx'
+include { DEEPVARIANT                              } from '../modules/polishing/deepvariant'
+include { VCF_HOMALT                               } from '../modules/polishing/vcf_homalt'
+include { MERFIN_POLISH                            } from '../modules/polishing/merfin'
+include { BCFTOOLS_POLISH                          } from '../modules/polishing/bcftools_polish'
+include { BWA_MEM                                  } from '../modules/polishing/bwa_mem'
+include { CRAQ                                     } from '../modules/eval/craq'
+include { ALIGN_DIPLOID                            } from '../modules/eval/align_diploid'
+include { FLAGGER                                  } from '../modules/eval/flagger'
+include { HUMAS_HMMER                              } from '../modules/annotation/humas_hmmer'
+include { LIFTOVER                                 } from '../modules/annotation/liftover'
 
 workflow COMBINED_ASSEMBLY {
     // Full T2T haplotype-resolved assembly: HiFi + ONT ultra-long + trio k-mers
@@ -178,9 +193,47 @@ workflow COMBINED_ASSEMBLY {
         }
     )
 
+    // ── Step 6: Haplotype-binned reads (yak triobin with the parental yak dumps) ──
+    ch_parent_yaks = ch_father_yak.combine(ch_mother_yak)
+    YAK_TRIOBIN(
+        channel.of([child, 'hifi', child_hifi], [child, 'ont', child_ont])
+            .combine(ch_parent_yaks)
+    )
+    // [s, hap, read_type, reads]
+    ch_binned = YAK_TRIOBIN.out.reads.flatMap { s, rt, pat, mat ->
+        [[s, 'hap1_paternal', rt, pat], [s, 'hap2_maternal', rt, mat]]
+    }
+    ch_binned_hifi = ch_binned.filter { _s, _h, rt, _r -> rt == 'hifi' }.map { s, h, _rt, r -> [s, h, r] }
+    ch_binned_ont  = ch_binned.filter { _s, _h, rt, _r -> rt == 'ont'  }.map { s, h, _rt, r -> [s, h, r] }
+
+    // ── Step 7: Telomere patching (reads of the same haplotype) ──────────────
+    TELOMERE_PATCH(
+        TGS_GAPCLOSER.out.assembly
+            .join(ch_binned_hifi, by: [0, 1])
+            .join(ch_binned_ont, by: [0, 1])
+    )
+
+    // ── Step 8: Polishing (T2T-polish): binned HiFi -> DeepVariant -> hom-ALT PASS -> merfin -> consensus ──
+    WINNOWMAP2_DV(TELOMERE_PATCH.out.assembly.join(ch_binned_hifi, by: [0, 1]), 'hifi')
+    SAMTOOLS_FAIDX_DV(TELOMERE_PATCH.out.assembly)
+    DEEPVARIANT(
+        SAMTOOLS_FAIDX_DV.out.fasta_fai
+            .join(WINNOWMAP2_DV.out.bam_bai.map { s, h, _rt, bam, bai -> [s, h, bam, bai] }, by: [0, 1])
+    )
+    VCF_HOMALT(DEEPVARIANT.out.vcf)
+    // homozygous k-mer peak of the child's Illumina k-mers (merfin -peak; also a QC histogram)
+    MERYL_HISTOGRAM(ch_daughter_db, 'illumina_k21')
+    ch_readmers = MERYL_HISTOGRAM.out.hist_peak.join(ch_daughter_db).map { s, _hist, peak, db -> [s, db, peak] }
+    MERFIN_POLISH(
+        VCF_HOMALT.out.vcf.combine(ch_readmers, by: 0)
+            .map { s, h, fa, vcf, db, peak -> [s, h, fa, vcf, db, peak] }
+    )
+    BCFTOOLS_POLISH(MERFIN_POLISH.out.vcf)
+    ch_final = BCFTOOLS_POLISH.out.assembly
+
     // ── Broadcast final assemblies to all downstream steps ───────────────────
-    TGS_GAPCLOSER.out.assembly.multiMap { s, hap, fa ->
-        seqkit:     [s, "gapclosed_${hap}", fa]
+    ch_final.multiMap { s, hap, fa ->
+        seqkit:     [s, "final_${hap}", fa]
         inspector:  [s, hap, fa, child_hifi]
         merqury:    [s, hap, fa]
         syri:       [s, hap, fa, file(params.chm13_ref)]
@@ -192,6 +245,10 @@ workflow COMBINED_ASSEMBLY {
         pbcpg_asm:  [s, hap, fa]
         modkit_asm: [s, hap, fa]
         faidx:      [s, hap, fa]
+        bwa:        [s, hap, fa, readFiles('child', 'illumina_r1'), readFiles('child', 'illumina_r2')]
+        humas:      [s, hap, fa]
+        liftover:   [s, hap, fa]
+        diploid:    [s, hap, fa]
     }.set { ch_asm }
 
     // ── Step 5: Assembly statistics ──────────────────────────────────────────
@@ -226,7 +283,12 @@ workflow COMBINED_ASSEMBLY {
     REPEATMASKER(ch_asm.rm)
 
     // ── Step 9: Gene annotation via LiftOff from CHM13 + Gencode ────────────
-    LIFTOFF(ch_asm.liftoff, file(params.chm13_ref), file(params.gencode_gtf))
+    // GENCODE is annotated on GRCh38, so genes are transferred from GRCh38 (not CHM13)
+    LIFTOFF(ch_asm.liftoff, file(params.grch38_ref, checkIfExists: true), file(params.gencode_gtf, checkIfExists: true))
+    LIFTOVER(ch_asm.liftover, file(params.grch38_ref, checkIfExists: true), file(params.gencode_gtf, checkIfExists: true))
+
+    // ── Step 9b: Alpha-satellite HOR annotation of centromeres ──────────────
+    HUMAS_HMMER(ch_asm.humas, file(params.humas_archive))
 
     // ── Step 10: Methylation ─────────────────────────────────────────────────
     // HiFi CpG methylation: Winnowmap2 → pb-CpG-tools
@@ -246,6 +308,21 @@ workflow COMBINED_ASSEMBLY {
     // ── Step 11: Index final assemblies ──────────────────────────────────────
     SAMTOOLS_FAIDX(ch_asm.faidx)
 
+    // ── Step 12: CRAQ (HiFi + Illumina alignments) and Flagger (HiFi on the diploid assembly) ──
+    BWA_MEM(ch_asm.bwa)
+    CRAQ(
+        WINNOWMAP2_HIFI.out.bam_bai.map { s, h, _rt, bam, bai -> [s, h, bam, bai] }
+            .join(BWA_MEM.out.bam, by: [0, 1])
+            .join(ch_asm.faidx, by: [0, 1])
+            .map { s, h, hbam, hbai, sbam, sbai, fa -> [s, h, fa, hbam, hbai, sbam, sbai] }
+    )
+    ALIGN_DIPLOID(
+        ch_asm.diploid.groupTuple(by: 0).map { s, haps, fas ->
+            [s, fas[haps.indexOf('hap1_paternal')], fas[haps.indexOf('hap2_maternal')], child_hifi]
+        }
+    )
+    FLAGGER(ALIGN_DIPLOID.out.bam)
+
     // ── Emit ─────────────────────────────────────────────────────────────────
     emit:
     pat_kmers          = ch_pat_kmers
@@ -257,6 +334,10 @@ workflow COMBINED_ASSEMBLY {
     polished_fasta     = NEXTPOLISH2.out.assembly
     verkko_fasta       = VERKKO.out.fasta
     gapclosed_fasta    = TGS_GAPCLOSER.out.assembly
+    final_fasta        = ch_final
+    craq               = CRAQ.out.results
+    flagger            = FLAGGER.out.results
+    humas_hmmer        = HUMAS_HMMER.out.bed
     assembly_fai       = SAMTOOLS_FAIDX.out.fasta_fai
     stats_raw          = SEQKIT_STATS_RAW.out.stats
     stats_final        = SEQKIT_STATS_FINAL.out.stats
@@ -290,6 +371,20 @@ workflow COMBINED_ASSEMBLY {
                            WINNOWMAP2_HIFI.out.versions,
                            WINNOWMAP2_ONT.out.versions,
                            PBCPG.out.versions,
-                           MODKIT.out.versions
+                           MODKIT.out.versions,
+                           YAK_TRIOBIN.out.versions,
+                           TELOMERE_PATCH.out.versions,
+                           WINNOWMAP2_DV.out.versions,
+                           DEEPVARIANT.out.versions,
+                           VCF_HOMALT.out.versions,
+                           MERYL_HISTOGRAM.out.versions,
+                           MERFIN_POLISH.out.versions,
+                           BCFTOOLS_POLISH.out.versions,
+                           BWA_MEM.out.versions,
+                           CRAQ.out.versions,
+                           ALIGN_DIPLOID.out.versions,
+                           FLAGGER.out.versions,
+                           HUMAS_HMMER.out.versions,
+                           LIFTOVER.out.versions
                          )
 }

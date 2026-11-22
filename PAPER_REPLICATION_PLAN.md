@@ -13,14 +13,14 @@
 | 5 | 3D-DNA + Omni-C (ручная курация) | Hi-C/Omni-C данных нет | **невозможно** |
 | 6 | Удаление ложных гэпов по выравниваниям ридов и пересборок | нет | нужно написать |
 | 7 | TGS-GapCloser v1.2.1 | `TGS_GAPCLOSER` (по группам скаффолдов) | готово, не проверено на реальных гэпах |
-| 8 | Бининг ридов по гаплотипам | скрипт `03_polishing/01_read_binning.sh`, в Nextflow нет | нужно перенести |
+| 8 | Бининг ридов по гаплотипам | `YAK_TRIOBIN` (yak triobin, HiFi и ONT) | готово, не проверено на реальных данных |
 | 9 | Пересборки binned-ридов Hifiasm + LJA | LJA не установлен | нужна установка + модуль |
 | 10 | ONT-риды HERRO + Verkko | HERRO нужен GPU, GPU на машине нет | **невозможно** без GPU |
 | 11 | Закрытие остальных гэпов по 10 кб флангов (reciprocal best hits) | нет | нужно написать |
-| 12 | Патчинг теломер: Tel_Sequences + SPOA по первым/последним 250 кб | `spoa` есть, Tel_Sequences нет | частично |
+| 12 | Патчинг теломер: Tel_Sequences + SPOA по первым/последним 250 кб | `TELOMERE_PATCH` (`bin/patch_telomeres.py`: теломерные риды → концевые окна 250 кб → консенсус SPOA) | готово, проверяется на тесте chr20 |
 | 13 | rDNA: локальная пересборка и курация | нет | нужно написать |
-| 14 | Полировка T2T-пайплайном: winnowmap2, BWA, DeepVariant, Sniffles2, Iris/Jasmine, merfin, bcftools (2 раунда) | winnowmap, bwa, merfin, bcftools, sniffles, iris, jasmine есть; DeepVariant нет (есть docker) | частично |
-| 15 | Оценка: Merqury, Inspector, CRAQ, Flagger, GCI, Juicebox | Merqury, Inspector есть; CRAQ, Flagger, GCI нет | частично |
+| 14 | Полировка T2T-пайплайном: winnowmap2, BWA, DeepVariant, Sniffles2, Iris/Jasmine, merfin, bcftools (2 раунда) | 1 раунд: winnowmap2 (риды своего гаплотипа) → DeepVariant 1.6.1 (docker) → hom-ALT PASS → merfin → bcftools consensus; SV-полировка (Sniffles/Iris) не включена | частично |
+| 15 | Оценка: Merqury, Inspector, CRAQ, Flagger, GCI, Juicebox | Merqury, Inspector, CRAQ, Flagger (HMM-Flagger 1.2.1, docker); GCI нет; Juicebox без Hi-C невозможен | почти готово |
 
 ## Принципиальные ограничения
 - Покрытие: у статьи HiFi 103x + duplex 62x + ultra-long 216x; у нас HiFi 31,8x + ONT 17,5x. Безгэповый T2T получить маловероятно.

@@ -1,6 +1,6 @@
 ---
 name: qc-reviewer
-description: Use to review sequencing QC or post-assembly QC reports and judge whether they meet the trio T2T project's quality targets. Invoke after 01_quick_qc.sh (raw read QC) or 03_polishing/03_assembly_qc.sh (Merqury/CRAQ/Inspector/Flagger) produce new reports, or whenever the user asks "how does the assembly look" / "is the QV good enough" / "compare to the paper's numbers".
+description: Use to review sequencing QC or post-assembly QC reports and judge whether they meet the trio T2T project's quality targets. Invoke after the QC mode (results/qc/, MultiQC) or the combined mode's evaluation steps (results/eval/: Merqury/CRAQ/Inspector/Flagger) produce new reports, or whenever the user asks "how does the assembly look" / "is the QV good enough" / "compare to the paper's numbers".
 tools: Bash, Read, Grep, Glob
 model: sonnet
 ---
@@ -21,7 +21,7 @@ Also keep in mind the actual input coverage in this run is well below the paper'
 ## Where to find reports
 
 - Raw read QC: `01_qc/reports/{pacbio,nanopore,bgi,kmer}/` (seqkit stats, NanoPlot, meryl k-mer histograms) and `01_qc/qc_run.log`.
-- Assembly QC: output of `03_polishing/03_assembly_qc.sh` — Merqury QV/completeness, CRAQ, Inspector (SV/SNV error rates), Flagger (coverage-based error map). Check the script itself (`Read 03_polishing/03_assembly_qc.sh`) to find exact output paths/filenames if reports aren't in an obvious location, since paths are defined there.
+- Assembly QC: outputs under `nextflow/results/eval/` and `nextflow/results/polishing/` (Nextflow combined mode) — Merqury QV/completeness, CRAQ, Inspector (SV/SNV error rates), Flagger (coverage-based error map). Check the script itself (`Read 03_polishing/03_assembly_qc.sh`) to find exact output paths/filenames if reports aren't in an obvious location, since paths are defined there.
 - Cross-technology comparison: `--mode all` output under `nextflow/results/analysis/tech_comparison/` (QUAST + Merqury across sr_only/ont_only/pacbio_only/combined).
 - Nextflow equivalents live under `nextflow/results/qc/` and `nextflow/results/assembly/`.
 

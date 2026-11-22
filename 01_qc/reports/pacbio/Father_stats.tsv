@@ -1,2 +1,0 @@
-file	format	type	num_seqs	sum_len	min_len	avg_len	max_len	Q1	Q2	Q3	sum_gap	N50	N50_num	Q20(%)	Q30(%)	AvgQual	GC(%)	sum_n
--	FASTQ	DNA	5508631	101595549777	108	18443.0	49965	14928	17715	21240	0	18956	20148	97	92	23.97	40.34	0

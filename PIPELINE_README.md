@@ -37,18 +37,9 @@ trio_t2t/
 │   ├── params/                # параметры набора данных (-params-file)
 │   ├── tests/                 # крошечные тестовые данные для -profile test -stub
 │   └── nextflow.config
-├── 00_setup/install_tools.sh  # окружения только для bash-шагов ниже; пайплайн его не использует
-└── шаги, которых в Nextflow пока нет (bash):
-    ├── 01_qc/02_complete_qc.sh                       # FastQC
-    ├── 02_assembly/combined/07_telomere_patching.sh  # Tel_Sequences + SPOA
-    ├── 03_polishing/01_read_binning.sh               # бининг ридов по гаплотипам
-    ├── 03_polishing/02_polishing.sh                  # DeepVariant и полировка по статье
-    ├── 03_polishing/03_assembly_qc.sh                # CRAQ, Flagger
-    ├── 04_annotation/01_repeat_annotation.sh         # Hum-AS-HMMER
-    └── 04_annotation/02_gene_annotation.sh           # liftOver, Bambu
+└── (bash-скриптов шагов больше нет: всё в Nextflow)
 ```
 
-Скрипт из последнего списка удаляется, когда его шаг перенесён в Nextflow (план: `PAPER_REPLICATION_PLAN.md`).
 
 ## Данные по технологиям
 
@@ -77,6 +68,16 @@ nextflow run main.nf -params-file params/trio1.yaml --mode combined -resume -bg
 - conda должна быть в PATH: `conda init bash`, а в неинтерактивной ssh-сессии `source ~/tools/miniconda3/etc/profile.d/conda.sh`.
 - Следить: `tail -f .nextflow.log`, `nextflow log`; после завершения `results/pipeline_report.html`, `timeline.html`.
 - После успешного прогона: `nextflow clean -f -but last`.
+- Уведомление о завершении или сбое на почту: добавить `-N <адрес>` к команде запуска (письмо отправляет sendmail сервера; проверьте спам).
+
+### Проверка на реальных данных (участок 3 Мб)
+
+```bash
+# один раз: риды всех образцов с начала chr20 CHM13 (с теломерой p-плеча) + срезы референсов
+nextflow run main.nf -params-file params/trio1.yaml --mode test_data --outdir ~/test_data/t2t_chr20p
+# весь combined на настоящих программах, ~часы
+nextflow run main.nf -profile test_real --mode combined
+```
 
 ### Проверка за минуты
 

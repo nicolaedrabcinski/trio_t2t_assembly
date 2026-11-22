@@ -1,2 +1,0 @@
-file                                                             format  type   num_seqs         sum_len  min_len  avg_len  max_len     Q1     Q2     Q3  sum_gap     N50  N50_num  Q20(%)  Q30(%)  AvgQual  GC(%)  sum_n
-/home/trio_project/Nanopore_Data/Daughter_ONT_nanopore.fastq.gz  FASTQ   DNA   7,150,824  52,586,710,852       85  7,353.9  352,453  1,057  3,516  9,295        0  16,991   52,675   90.77   78.84    19.42  40.82      0
