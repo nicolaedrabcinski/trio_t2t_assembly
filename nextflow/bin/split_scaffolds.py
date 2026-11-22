@@ -1,4 +1,10 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = []
+# [tool.uv]
+# exclude-newer = "2026-11-22T00:00:00Z"
+# ///
 """Split scaffolds into length-balanced groups for parallel TGS-GapCloser runs, and merge the results.
 
 Scaffolds are independent for gap filling (each gap is closed from reads spanning its own flanks),

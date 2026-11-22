@@ -2,7 +2,7 @@
 process HIFIASM {
     tag "$sample_id"
     label 'process_high'
-    conda "${projectDir}/envs/hifiasm.yml"
+    conda "${projectDir}/envs/hifiasm.lock.txt"
     publishDir { "${params.outdir}/assembly/pacbio_only/${sample_id}/hifiasm" }, mode: params.publish_dir_mode
 
     input:
@@ -29,13 +29,21 @@ process HIFIASM {
         hifiasm: \$(hifiasm --version 2>&1 | head -1)
     END_VERSIONS
     """
+
+    stub:
+    """
+    touch ${sample_id}.bp.p_ctg.gfa
+    touch ${sample_id}.bp.a_ctg.gfa
+    touch hifiasm.log
+    echo '"${task.process}": {stub: true}' > versions.yml
+    """
 }
 
 // Hifiasm trio-mode: PacBio HiFi + parental yak k-mers (+ optional ONT --ul)
 process HIFIASM_TRIO {
     tag "$sample_id"
     label 'process_high'
-    conda "${projectDir}/envs/hifiasm.yml"
+    conda "${projectDir}/envs/hifiasm.lock.txt"
     publishDir { "${params.outdir}/assembly/combined/${sample_id}/hifiasm_trio" }, mode: params.publish_dir_mode
 
     input:
@@ -67,5 +75,13 @@ process HIFIASM_TRIO {
     "${task.process}":
         hifiasm: \$(hifiasm --version 2>&1 | head -1)
     END_VERSIONS
+    """
+
+    stub:
+    """
+    touch ${sample_id}.dip.hap1.p_ctg.gfa
+    touch ${sample_id}.dip.hap2.p_ctg.gfa
+    touch hifiasm_trio.log
+    echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

@@ -2,7 +2,7 @@
 process SPOA_CONSENSUS {
     tag "$sample_id"
     label 'process_medium'
-    conda "${projectDir}/envs/spoa.yml"
+    conda "${projectDir}/envs/spoa.lock.txt"
     publishDir { "${params.outdir}/assembly/${sample_id}/telomere_patch" }, mode: params.publish_dir_mode
 
     input:
@@ -20,5 +20,11 @@ process SPOA_CONSENSUS {
     "${task.process}":
         spoa: \$(spoa --version 2>&1 | head -1)
     END_VERSIONS
+    """
+
+    stub:
+    """
+    touch ${sample_id}_${region}_consensus.fa
+    echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

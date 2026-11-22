@@ -1,7 +1,7 @@
 process MERQURY {
     tag "${sample_id}_k${kmer_size}"
     label 'process_high'
-    conda "${projectDir}/envs/merqury.yml"
+    conda "${projectDir}/envs/merqury.lock.txt"
     publishDir { "${params.outdir}/qc/merqury/${sample_id}_k${kmer_size}" }, mode: params.publish_dir_mode
 
     input:
@@ -22,5 +22,11 @@ process MERQURY {
     "${task.process}":
         merqury: \$(merqury.sh 2>&1 | grep version | head -1 || echo 'N/A')
     END_VERSIONS
+    """
+
+    stub:
+    """
+    touch ${sample_id}.qv ${sample_id}.completeness.stats
+    echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

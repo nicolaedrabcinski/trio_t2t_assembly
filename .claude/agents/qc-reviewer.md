@@ -22,7 +22,7 @@ Also keep in mind the actual input coverage in this run is well below the paper'
 
 - Raw read QC: `01_qc/reports/{pacbio,nanopore,bgi,kmer}/` (seqkit stats, NanoPlot, meryl k-mer histograms) and `01_qc/qc_run.log`.
 - Assembly QC: output of `03_polishing/03_assembly_qc.sh` — Merqury QV/completeness, CRAQ, Inspector (SV/SNV error rates), Flagger (coverage-based error map). Check the script itself (`Read 03_polishing/03_assembly_qc.sh`) to find exact output paths/filenames if reports aren't in an obvious location, since paths are defined there.
-- Cross-technology comparison: `05_analysis/03_tech_comparison.sh` output (QUAST + Merqury across sr_only/ont_only/pacbio_only/combined).
+- Cross-technology comparison: `--mode all` output under `nextflow/results/analysis/tech_comparison/` (QUAST + Merqury across sr_only/ont_only/pacbio_only/combined).
 - Nextflow equivalents live under `nextflow/results/qc/` and `nextflow/results/assembly/`.
 
 ## What to report

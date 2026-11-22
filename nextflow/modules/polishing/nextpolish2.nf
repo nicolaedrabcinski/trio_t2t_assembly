@@ -5,7 +5,7 @@
 process NEXTPOLISH2 {
     tag "${sample_id}_${hap}"
     label 'process_high'
-    conda "${projectDir}/envs/nextpolish2.yml"
+    conda "${projectDir}/envs/nextpolish2.lock.txt"
     publishDir { "${params.outdir}/polishing/${sample_id}/${hap}" }, mode: params.publish_dir_mode
 
     input:
@@ -28,5 +28,11 @@ process NEXTPOLISH2 {
     "${task.process}":
         nextpolish2: \$(nextPolish2 --version 2>&1 | head -1)
     END_VERSIONS
+    """
+
+    stub:
+    """
+    touch ${sample_id}_${hap}_polished.fa
+    echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

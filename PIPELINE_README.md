@@ -31,8 +31,11 @@ trio_t2t/
 │   ├── workflows/             # workflow на каждый режим + comparison
 │   ├── modules/               # процессы: assembly, kmer, polishing, eval, sv, ...
 │   ├── bin/                   # скрипты, которые вызывают процессы (scaffold_by_template.py, split_scaffolds.py)
-│   ├── envs/                  # закреплённое conda-окружение на каждый модуль, см. envs/README.md
-│   ├── params/                # параметры прогонов (-params-file)
+│   ├── envs/                  # окружение на каждый модуль: yml + lock-файл, см. envs/README.md
+│   ├── functions/             # чтение таблицы образцов
+│   ├── samplesheets/          # таблицы образцов (sample, role, type, path, coverage)
+│   ├── params/                # параметры набора данных (-params-file)
+│   ├── tests/                 # крошечные тестовые данные для -profile test -stub
 │   └── nextflow.config
 ├── 00_setup/install_tools.sh  # окружения только для bash-шагов ниже; пайплайн его не использует
 └── шаги, которых в Nextflow пока нет (bash):
@@ -61,22 +64,35 @@ trio_t2t/
 
 ```bash
 cd ~/trio_t2t/nextflow
-nextflow run main.nf -params-file params/combined_daughter.yaml -resume -bg
+nextflow run main.nf -params-file params/trio1.yaml --mode combined -resume -bg
 ```
 
-- Параметры прогона лежат в `params/*.yaml` (в git). Другой режим: свой params-файл или `--mode <режим>`.
-- Входные данные берутся прямо из сырых папок (`~/PacBio_Data`, `~/Nanopore_Data`, `~/Illumina_Data`, `~/BGI_Data`), Illumina — все дорожки, без склеенных копий.
-- Результаты публикуются в `results/` жёсткими ссылками (`publish_dir_mode = 'link'`): места не занимают и переживают `nextflow clean`.
+- Набор данных описывают таблица образцов `samplesheets/<набор>.csv` и файл параметров `params/<набор>.yaml` (оба в git).
+  Новое трио — новые два файла, код не меняется. Роли: `child`, `father`, `mother`; типы: `hifi`, `ont`,
+  `illumina_r1/r2` (маска по всем дорожкам), `bgi_r1/r2`, `bgi_bam`.
 - `-resume` продолжает последнюю сессию: готовые шаги берутся из кэша. Второй запуск в той же папке Nextflow сам не допустит.
+- Ресурсы заданы по измеренным пикам каждого шага; мелкие шаги идут параллельно с крупными, при нехватке памяти шаг перезапускается с большей.
+- Результаты публикуются в `results/` жёсткими ссылками (`publish_dir_mode = 'link'`): места не занимают и переживают `nextflow clean`.
+  Версии всех инструментов прогона: `results/pipeline_info/software_versions.yml`.
 - conda должна быть в PATH: `conda init bash`, а в неинтерактивной ssh-сессии `source ~/tools/miniconda3/etc/profile.d/conda.sh`.
 - Следить: `tail -f .nextflow.log`, `nextflow log`; после завершения `results/pipeline_report.html`, `timeline.html`.
+- После успешного прогона: `nextflow clean -f -but last`.
+
+### Проверка за минуты
+
+```bash
+nextflow run main.nf -profile test -stub --mode all
+```
+
+Прогоняет все режимы на крошечных файлах из `tests/` с заглушками вместо программ: проверяет связки каналов,
+имена выходов и таблицу образцов. Запускать после любой правки кода, до настоящего прогона.
 
 ## Ключевые инструменты (версии из статьи)
 
 | Инструмент | Версия | Назначение |
 |-----------|--------|-----------|
 | Verkko | v1.4.1 (у нас 2.3.2) | Trio-сборка (граф-основанная) |
-| Hifiasm | v0.19.6-r595 | Trio-сборка (haplotype-resolved) |
+| Hifiasm | v0.19.6-r595 (у нас 0.25.0) | Trio-сборка (haplotype-resolved) |
 | TGS-GapCloser | v1.2.1 | Заполнение гэпов |
 | SPOA | v4.1.4 | Консенсус для теломер |
 | winnowmap2 | v2.03 | Картирование длинных ридов (repeat-aware) |

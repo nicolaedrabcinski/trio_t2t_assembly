@@ -1,0 +1,15 @@
+sample,role,type,path,coverage
+Daughter,child,hifi,/home/trio_project/PacBio_Data/Daughter_PB_extracted/Daughter_PB_HiFi.fastq.gz,31.8
+Daughter,child,ont,/home/trio_project/Nanopore_Data/Daughter_ONT_nanopore.fastq.gz,17.5
+Father,father,ont,/home/trio_project/Nanopore_Data/Father_ONT_nanopore.fastq.gz,11.9
+Mother,mother,ont,/home/trio_project/Nanopore_Data/Mother_ONT_nanopore.fastq.gz,11.0
+Daughter,child,illumina_r1,/home/trio_project/Illumina_Data/Daughter_Illumina/**_R1.fastq.gz,
+Daughter,child,illumina_r2,/home/trio_project/Illumina_Data/Daughter_Illumina/**_R2.fastq.gz,
+Father,father,illumina_r1,/home/trio_project/Illumina_Data/Father_Illumina/**_R1.fastq.gz,
+Father,father,illumina_r2,/home/trio_project/Illumina_Data/Father_Illumina/**_R2.fastq.gz,
+Mother,mother,illumina_r1,/home/trio_project/Illumina_Data/Mother_Illumina/**_R1.fastq.gz,
+Mother,mother,illumina_r2,/home/trio_project/Illumina_Data/Mother_Illumina/**_R2.fastq.gz,
+Daughter,child,bgi_r1,/home/trio_project/BGI_Data/Daughter_BGI/F23A480000314_HOMkproR/result/D_1BGI/clean_data/E150016531_L01_75_1.fq.gz,
+Daughter,child,bgi_r2,/home/trio_project/BGI_Data/Daughter_BGI/F23A480000314_HOMkproR/result/D_1BGI/clean_data/E150016531_L01_75_2.fq.gz,
+Father,father,bgi_bam,/home/trio_project/BGI_Data/Father_BGI/Father_BGI.bam,
+Mother,mother,bgi_bam,/home/trio_project/BGI_Data/Mother_BGI/Mother_BGI.bam,

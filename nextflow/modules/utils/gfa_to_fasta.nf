@@ -1,7 +1,7 @@
 process GFA_TO_FASTA {
     tag "$sample_id"
     label 'process_low'
-    conda "${projectDir}/envs/gawk.yml"
+    conda "${projectDir}/envs/gawk.lock.txt"
     publishDir { "${params.outdir}/assembly/${sample_id}" }, mode: params.publish_dir_mode
 
     input:
@@ -19,5 +19,11 @@ process GFA_TO_FASTA {
     "${task.process}":
         awk: \$(awk --version | head -1)
     END_VERSIONS
+    """
+
+    stub:
+    """
+    touch ${sample_id}_${hap}.fa
+    echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

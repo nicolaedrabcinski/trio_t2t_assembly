@@ -1,7 +1,7 @@
 process QUAST {
     tag "$group_name"
     label 'process_medium'
-    conda "${projectDir}/envs/quast.yml"
+    conda "${projectDir}/envs/quast.lock.txt"
     publishDir { "${params.outdir}/analysis/tech_comparison/quast/${group_name}" }, mode: params.publish_dir_mode
 
     input:
@@ -28,5 +28,12 @@ process QUAST {
     "${task.process}":
         quast: \$(quast.py --version 2>&1 | head -1)
     END_VERSIONS
+    """
+
+    stub:
+    """
+    touch report.tsv
+    touch report.html
+    echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

@@ -1,7 +1,7 @@
 process SVIM_ASM {
     tag "${sample_id}_${hap}"
     label 'process_medium'
-    conda "${projectDir}/envs/svim_asm.yml"
+    conda "${projectDir}/envs/svim_asm.lock.txt"
     publishDir { "${params.outdir}/sv/${sample_id}/svim_asm" }, mode: params.publish_dir_mode
 
     input:
@@ -26,5 +26,12 @@ process SVIM_ASM {
     "${task.process}":
         svim-asm: \$(svim-asm --version 2>&1 | head -1)
     END_VERSIONS
+    """
+
+    stub:
+    """
+    mkdir -p svim_asm
+    touch svim_asm/variants.vcf
+    echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

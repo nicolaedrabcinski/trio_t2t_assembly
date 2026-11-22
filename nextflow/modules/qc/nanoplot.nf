@@ -1,7 +1,7 @@
 process NANOPLOT {
     tag "$sample_id"
     label 'process_medium'
-    conda "${projectDir}/envs/nanoplot.yml"
+    conda "${projectDir}/envs/nanoplot.lock.txt"
     publishDir { "${params.outdir}/qc/nanoplot/${sample_id}" }, mode: params.publish_dir_mode
 
     input:
@@ -25,5 +25,12 @@ process NANOPLOT {
     "${task.process}":
         nanoplot: \$(NanoPlot --version | sed 's/NanoPlot //')
     END_VERSIONS
+    """
+
+    stub:
+    """
+    touch NanoStats.txt
+    touch NanoPlot-report.html
+    echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

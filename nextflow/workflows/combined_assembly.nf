@@ -1,3 +1,4 @@
+include { sampleName; readFiles; readFile } from '../functions/samplesheet'
 include { MERYL_COUNT                              } from '../modules/kmer/meryl_count'
 include { MERYL_COUNT_HPC                          } from '../modules/kmer/meryl_count_hpc'
 include { MERYL_DIFFERENCE as MERYL_DIFF_PAT       } from '../modules/kmer/meryl_ops'
@@ -38,28 +39,29 @@ workflow COMBINED_ASSEMBLY {
 
     main:
 
-    // Illumina reads of a sample: R1 and R2 files of every lane (globs in params), sorted so lanes pair up
-    def illumina = { s ->
-        def key = s.toLowerCase()
-        [s, files(params["${key}_ill_r1"], checkIfExists: true).sort(),
-            files(params["${key}_ill_r2"], checkIfExists: true).sort()]
-    }
+    // Samples by role (samplesheet); Illumina = R1 and R2 files of every lane, sorted so lanes pair up
+    def child  = sampleName('child')
+    def father = sampleName('father')
+    def mother = sampleName('mother')
+    def child_hifi = readFile('child', 'hifi')
+    def child_ont  = readFile('child', 'ont')
+    def illumina = { role -> [sampleName(role), readFiles(role, 'illumina_r1'), readFiles(role, 'illumina_r2')] }
 
     // ── Step 1: k-mer databases from Illumina reads (k=21) ──────────────────
     // Non-HPC: for Hifiasm (-1/-2 requires non-HPC space, hifiasm 0.16+ does NOT apply HPC internally)
-    ch_kmer_samples = Channel.of('Father', 'Mother', 'Daughter').map(illumina)
+    ch_kmer_samples = Channel.of('father', 'mother', 'child').map(illumina)
     MERYL_COUNT(ch_kmer_samples, 21)
 
-    ch_father_db   = MERYL_COUNT.out.meryl_db.filter { it[0] == 'Father'   }
-    ch_mother_db   = MERYL_COUNT.out.meryl_db.filter { it[0] == 'Mother'   }
-    ch_daughter_db = MERYL_COUNT.out.meryl_db.filter { it[0] == 'Daughter' }
+    ch_father_db   = MERYL_COUNT.out.meryl_db.filter { r -> r[0] == father }
+    ch_mother_db   = MERYL_COUNT.out.meryl_db.filter { r -> r[0] == mother }
+    ch_daughter_db = MERYL_COUNT.out.meryl_db.filter { r -> r[0] == child }
 
     // HPC-compressed: for Verkko (--hap-kmers requires k-mers in homopolymer-compressed space)
-    ch_kmer_parents = Channel.of('Father', 'Mother').map(illumina)
+    ch_kmer_parents = Channel.of('father', 'mother').map(illumina)
     MERYL_COUNT_HPC(ch_kmer_parents, 21)
 
-    ch_father_hpc = MERYL_COUNT_HPC.out.meryl_db.filter { it[0] == 'Father' }
-    ch_mother_hpc = MERYL_COUNT_HPC.out.meryl_db.filter { it[0] == 'Mother' }
+    ch_father_hpc = MERYL_COUNT_HPC.out.meryl_db.filter { r -> r[0] == father }
+    ch_mother_hpc = MERYL_COUNT_HPC.out.meryl_db.filter { r -> r[0] == mother }
 
     // ── Step 2: Haplotype-specific k-mers ───────────────────────────────────
     // Non-HPC diffs → Hifiasm
@@ -79,22 +81,22 @@ workflow COMBINED_ASSEMBLY {
     // Yak k-mer dumps → Hifiasm trio-binning (-1/-2 require "yak count" output,
     // NOT meryl databases — hifiasm silently mis-parses meryl dirs and never
     // emits hap1/hap2 contigs; see 2026-05-31 postmortem)
-    ch_yak_reads = Channel.of('Father', 'Mother', 'Daughter').map(illumina)
+    ch_yak_reads = Channel.of('father', 'mother', 'child').map(illumina)
     YAK_COUNT_TRIO(ch_yak_reads)
 
-    ch_father_yak = YAK_COUNT_TRIO.out.yak_db.filter { it[0] == 'Father' }.map { it[1] }
-    ch_mother_yak = YAK_COUNT_TRIO.out.yak_db.filter { it[0] == 'Mother' }.map { it[1] }
+    ch_father_yak = YAK_COUNT_TRIO.out.yak_db.filter { r -> r[0] == father }.map { r -> r[1] }
+    ch_mother_yak = YAK_COUNT_TRIO.out.yak_db.filter { r -> r[0] == mother }.map { r -> r[1] }
     ch_daughter_yak = YAK_COUNT_TRIO.out.yak_db
-        .filter { it[0] == 'Daughter' }
+        .filter { r -> r[0] == child }
         .map { sample_id, yak -> [sample_id, yak] }
 
     // ── Step 3a: Hifiasm trio ────────────────────────────────────────────────
     ch_hifiasm_input = ch_father_yak
         .combine(ch_mother_yak)
         .map { pat, mat ->
-            ['Daughter',
-             file(params.daughter_hifi),
-             file(params.daughter_ont),
+            [child,
+             child_hifi,
+             child_ont,
              pat, mat]
         }
     HIFIASM_TRIO(ch_hifiasm_input, params.hifiasm_hom_cov)
@@ -116,7 +118,7 @@ workflow COMBINED_ASSEMBLY {
     // Align HiFi reads to raw contigs, then correct remaining errors
     WINNOWMAP2_POLISH(
         GFA_TO_FASTA.out.fasta.map { s, hap, fa ->
-            [s, hap, fa, file(params.daughter_hifi)]
+            [s, hap, fa, child_hifi]
         },
         'hifi'
     )
@@ -136,9 +138,9 @@ workflow COMBINED_ASSEMBLY {
     ch_verkko_input = ch_pat_kmers_hpc
         .combine(ch_mat_kmers_hpc)
         .map { pat, mat ->
-            ['Daughter', 'combined',
-             file(params.daughter_hifi),
-             file(params.daughter_ont),
+            [child, 'combined',
+             child_hifi,
+             child_ont,
              pat, mat]
         }
     VERKKO(ch_verkko_input)
@@ -172,21 +174,21 @@ workflow COMBINED_ASSEMBLY {
     // ── Step 5: Gap filling with ONT reads (only scaffolds that contain N) ───
     TGS_GAPCLOSER(
         SCAFFOLD_BY_TEMPLATE.out.assembly.map { s, hap, fa ->
-            [s, hap, fa, file(params.daughter_ont)]
+            [s, hap, fa, child_ont]
         }
     )
 
     // ── Broadcast final assemblies to all downstream steps ───────────────────
     TGS_GAPCLOSER.out.assembly.multiMap { s, hap, fa ->
         seqkit:     [s, "gapclosed_${hap}", fa]
-        inspector:  [s, hap, fa, file(params.daughter_hifi)]
+        inspector:  [s, hap, fa, child_hifi]
         merqury:    [s, hap, fa]
         syri:       [s, hap, fa, file(params.chm13_ref)]
         svim:       [s, hap, fa, file(params.chm13_ref)]
         rm:         [s, hap, fa]
         liftoff:    [s, hap, fa]
-        hifi_aln:   [s, hap, fa, file(params.daughter_hifi)]
-        ont_aln:    [s, hap, fa, file(params.daughter_ont)]
+        hifi_aln:   [s, hap, fa, child_hifi]
+        ont_aln:    [s, hap, fa, child_ont]
         pbcpg_asm:  [s, hap, fa]
         modkit_asm: [s, hap, fa]
         faidx:      [s, hap, fa]
@@ -198,7 +200,7 @@ workflow COMBINED_ASSEMBLY {
     // ── Step 6: Quality evaluation ───────────────────────────────────────────
     INSPECTOR(ch_asm.inspector, 'hifi')
 
-    // Merqury: haplotype-aware QV using Daughter Illumina k-mers
+    // Merqury: haplotype-aware QV using the child's Illumina k-mers
     // Collect both haplotype assemblies into a single [s, hap1_fa, hap2_fa] tuple
     ch_merqury_asm = ch_asm.merqury
         .groupTuple(by: 0)

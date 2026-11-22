@@ -1,7 +1,7 @@
 process SNIFFLES {
     tag "$sample_id"
     label 'process_medium'
-    conda "${projectDir}/envs/sniffles.yml"
+    conda "${projectDir}/envs/sniffles.lock.txt"
     publishDir { "${params.outdir}/polishing/${sample_id}/sniffles" }, mode: params.publish_dir_mode
 
     input:
@@ -23,5 +23,11 @@ process SNIFFLES {
     "${task.process}":
         sniffles: \$(sniffles --version 2>&1 | head -1 | sed 's/Sniffles2, Version //')
     END_VERSIONS
+    """
+
+    stub:
+    """
+    echo | gzip > ${sample_id}_${hap}_sniffles.vcf.gz
+    echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

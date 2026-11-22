@@ -1,7 +1,7 @@
 process SAMTOOLS_FAIDX {
     tag "$sample_id"
     label 'process_low'
-    conda "${projectDir}/envs/samtools.yml"
+    conda "${projectDir}/envs/samtools.lock.txt"
     publishDir { "${params.outdir}/assembly/${sample_id}" }, mode: params.publish_dir_mode, saveAs: { f -> f.endsWith('.fai') ? f : null }
 
     input:
@@ -19,5 +19,11 @@ process SAMTOOLS_FAIDX {
     "${task.process}":
         samtools: \$(samtools --version | head -1 | sed 's/samtools //')
     END_VERSIONS
+    """
+
+    stub:
+    """
+    touch ${fasta}.fai
+    echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

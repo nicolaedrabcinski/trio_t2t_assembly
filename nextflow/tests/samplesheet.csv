@@ -1,0 +1,15 @@
+sample,role,type,path,coverage
+Kid,child,hifi,data/child_hifi.fastq.gz,30
+Kid,child,ont,data/child_ont.fastq.gz,20
+Dad,father,ont,data/father_ont.fastq.gz,10
+Mom,mother,ont,data/mother_ont.fastq.gz,10
+Kid,child,illumina_r1,data/child_L*_R1.fastq.gz,
+Kid,child,illumina_r2,data/child_L*_R2.fastq.gz,
+Dad,father,illumina_r1,data/father_R1.fastq.gz,
+Dad,father,illumina_r2,data/father_R2.fastq.gz,
+Mom,mother,illumina_r1,data/mother_R1.fastq.gz,
+Mom,mother,illumina_r2,data/mother_R2.fastq.gz,
+Kid,child,bgi_r1,data/child_bgi_1.fq.gz,
+Kid,child,bgi_r2,data/child_bgi_2.fq.gz,
+Dad,father,bgi_bam,data/father_bgi.bam,
+Mom,mother,bgi_bam,data/mother_bgi.bam,

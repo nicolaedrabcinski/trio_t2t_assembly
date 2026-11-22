@@ -3,7 +3,7 @@
 process MINIMAP2_ASM_TO_REF {
     tag "${sample_id}_${hap}_${assembler}"
     label 'process_high'
-    conda "${projectDir}/envs/minimap2.yml"
+    conda "${projectDir}/envs/minimap2.lock.txt"
 
     input:
     tuple val(sample_id), val(hap), val(assembler), path(contigs), path(ref)
@@ -23,5 +23,11 @@ process MINIMAP2_ASM_TO_REF {
     "${task.process}":
         minimap2: \$(minimap2 --version)
     END_VERSIONS
+    """
+
+    stub:
+    """
+    touch ${sample_id}_${hap}_${assembler}_vs_ref.paf
+    echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

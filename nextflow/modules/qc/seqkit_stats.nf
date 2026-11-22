@@ -1,7 +1,7 @@
 process SEQKIT_STATS {
     tag "$sample_id"
     label 'process_low'
-    conda "${projectDir}/envs/seqkit.yml"
+    conda "${projectDir}/envs/seqkit.lock.txt"
     publishDir "${params.outdir}/qc/seqkit", mode: params.publish_dir_mode
 
     input:
@@ -19,5 +19,11 @@ process SEQKIT_STATS {
     "${task.process}":
         seqkit: \$(seqkit version | sed 's/seqkit v//')
     END_VERSIONS
+    """
+
+    stub:
+    """
+    touch ${sample_id}_${data_type}_stats.tsv
+    echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

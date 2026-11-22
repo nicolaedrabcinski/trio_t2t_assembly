@@ -1,7 +1,7 @@
 process BWA_MEM {
     tag "$sample_id"
     label 'process_high'
-    conda "${projectDir}/envs/bwa_mem.yml"
+    conda "${projectDir}/envs/bwa_mem.lock.txt"
     publishDir { "${params.outdir}/polishing/${sample_id}/bwa" }, mode: params.publish_dir_mode
 
     input:
@@ -26,5 +26,12 @@ process BWA_MEM {
         bwa: \$(bwa 2>&1 | grep Version | sed 's/Version: //')
         samtools: \$(samtools --version 2>&1 | head -1 | sed 's/samtools //')
     END_VERSIONS
+    """
+
+    stub:
+    """
+    touch ${sample_id}_${hap}_short.bam
+    touch ${sample_id}_${hap}_short.bam.bai
+    echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

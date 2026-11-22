@@ -1,7 +1,7 @@
 process SPADES {
     tag "$sample_id"
     label 'process_very_high'
-    conda "${projectDir}/envs/spades.yml"
+    conda "${projectDir}/envs/spades.lock.txt"
     publishDir { "${params.outdir}/assembly/sr_only/${sample_id}/spades" }, mode: params.publish_dir_mode
 
     input:
@@ -35,5 +35,13 @@ process SPADES {
     "${task.process}":
         spades: \$(spades.py --version 2>&1 | sed 's/SPAdes v//')
     END_VERSIONS
+    """
+
+    stub:
+    """
+    touch ${sample_id}_spades_scaffolds.fa
+    touch ${sample_id}_spades_contigs.fa
+    touch spades_log.txt
+    echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

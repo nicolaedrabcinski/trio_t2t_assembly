@@ -1,7 +1,7 @@
 process JASMINE_MERGE {
     tag "$sample_id"
     label 'process_medium'
-    conda "${projectDir}/envs/jasmine.yml"
+    conda "${projectDir}/envs/jasmine.lock.txt"
     publishDir { "${params.outdir}/sv/${sample_id}/merged" }, mode: params.publish_dir_mode
 
     input:
@@ -26,5 +26,11 @@ process JASMINE_MERGE {
     "${task.process}":
         jasmine: \$(jasmine --version 2>&1 | head -1)
     END_VERSIONS
+    """
+
+    stub:
+    """
+    touch ${sample_id}_merged_sv.vcf
+    echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

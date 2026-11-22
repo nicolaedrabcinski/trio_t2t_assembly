@@ -1,7 +1,7 @@
 process BCFTOOLS_POLISH {
     tag "$sample_id"
     label 'process_medium'
-    conda "${projectDir}/envs/bcftools.yml"
+    conda "${projectDir}/envs/bcftools.lock.txt"
     publishDir { "${params.outdir}/polishing/${sample_id}/polished" }, mode: params.publish_dir_mode
 
     input:
@@ -25,5 +25,11 @@ process BCFTOOLS_POLISH {
     "${task.process}":
         bcftools: \$(bcftools --version 2>&1 | head -1 | sed 's/bcftools //')
     END_VERSIONS
+    """
+
+    stub:
+    """
+    touch ${sample_id}_${hap}_polished.fa
+    echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

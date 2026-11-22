@@ -1,7 +1,7 @@
 process INSPECTOR {
     tag "${sample_id}_${hap}"
     label 'process_high'
-    conda "${projectDir}/envs/inspector.yml"
+    conda "${projectDir}/envs/inspector.lock.txt"
     publishDir { "${params.outdir}/eval/${sample_id}/inspector" }, mode: params.publish_dir_mode
 
     input:
@@ -26,5 +26,11 @@ process INSPECTOR {
     "${task.process}":
         inspector: \$(inspector.py --version 2>&1 | head -1)
     END_VERSIONS
+    """
+
+    stub:
+    """
+    mkdir -p inspector_out
+    echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

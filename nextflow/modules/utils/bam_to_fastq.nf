@@ -1,7 +1,7 @@
 process BAM_TO_FASTQ {
     tag "$sample_id"
     label 'process_medium'
-    conda "${projectDir}/envs/samtools.yml"
+    conda "${projectDir}/envs/samtools.lock.txt"
     publishDir "${params.outdir}/utils/bam2fastq", mode: params.publish_dir_mode
 
     input:
@@ -23,5 +23,12 @@ process BAM_TO_FASTQ {
     "${task.process}":
         samtools: \$(samtools --version | head -1 | sed 's/samtools //')
     END_VERSIONS
+    """
+
+    stub:
+    """
+    echo | gzip > ${sample_id}_R1.fastq.gz
+    echo | gzip > ${sample_id}_R2.fastq.gz
+    echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

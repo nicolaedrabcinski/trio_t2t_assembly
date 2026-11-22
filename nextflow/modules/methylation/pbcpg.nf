@@ -1,7 +1,7 @@
 process PBCPG {
     tag "${sample_id}_${hap}"
     label 'process_high'
-    conda "${projectDir}/envs/pbcpg.yml"
+    conda "${projectDir}/envs/pbcpg.lock.txt"
     publishDir { "${params.outdir}/methylation/${sample_id}/pb_cpg" }, mode: params.publish_dir_mode
 
     input:
@@ -24,5 +24,11 @@ process PBCPG {
     "${task.process}":
         pb-cpg-tools: \$(aligned_bam_to_cpg_scores --version 2>&1 | head -1)
     END_VERSIONS
+    """
+
+    stub:
+    """
+    touch ${sample_id}_${hap}_cpg_combined.bed
+    echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

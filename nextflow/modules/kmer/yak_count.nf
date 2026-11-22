@@ -5,7 +5,7 @@
 process YAK_COUNT {
     tag "$sample_id"
     label 'process_high'
-    conda "${projectDir}/envs/yak.yml"
+    conda "${projectDir}/envs/yak.lock.txt"
     publishDir "${params.outdir}/kmer", mode: params.publish_dir_mode
 
     input:
@@ -26,5 +26,11 @@ process YAK_COUNT {
     "${task.process}":
         yak: \$(yak version 2>&1 | head -1)
     END_VERSIONS
+    """
+
+    stub:
+    """
+    touch ${sample_id}.yak
+    echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

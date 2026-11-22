@@ -1,7 +1,7 @@
 process MEGAHIT {
     tag "$sample_id"
     label 'process_medium'
-    conda "${projectDir}/envs/megahit.yml"
+    conda "${projectDir}/envs/megahit.lock.txt"
     publishDir { "${params.outdir}/assembly/sr_only/${sample_id}/megahit" }, mode: params.publish_dir_mode
 
     input:
@@ -35,5 +35,12 @@ process MEGAHIT {
     "${task.process}":
         megahit: \$(megahit --version 2>&1 | head -1 | sed 's/MEGAHIT v//')
     END_VERSIONS
+    """
+
+    stub:
+    """
+    touch ${sample_id}_megahit_contigs.fa
+    touch megahit_log.txt
+    echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

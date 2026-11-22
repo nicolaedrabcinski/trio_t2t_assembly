@@ -1,4 +1,0 @@
-# Combined T2T assembly of Daughter (HiFi + ONT + parental k-mers):
-#   nextflow run main.nf -params-file params/combined_daughter.yaml -resume -bg
-mode: combined
-threads: 32

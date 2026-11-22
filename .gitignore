@@ -6,3 +6,4 @@ nextflow/.nextflow/
 *.meryl/
 *_fastqc.zip
 nextflow/.nextflow.pid
+nextflow/results_test/

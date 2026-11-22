@@ -7,9 +7,9 @@ nextflow.enable.dsl = 2
  *
  * Modes:
  *   --mode qc          QC only (seqkit, NanoPlot)
- *   --mode sr_only     Short-reads assembly: SPAdes + MEGAHIT (Daughter/Father/Mother)
- *   --mode ont_only    ONT assembly: Flye + Verkko (Daughter/Father/Mother)
- *   --mode pacbio_only PacBio HiFi assembly: Hifiasm + Verkko (Daughter)
+ *   --mode sr_only     Short-reads assembly: SPAdes + MEGAHIT (child/father/mother)
+ *   --mode ont_only    ONT assembly: Flye + Verkko (child/father/mother)
+ *   --mode pacbio_only PacBio HiFi assembly: Hifiasm + Verkko (child)
  *   --mode combined    Full T2T: HiFi + ONT + trio k-mers + scaffolding + polishing
  *   --mode all         All modes + cross-technology comparison
  */
@@ -20,6 +20,7 @@ include { ONT_ASSEMBLY     } from './workflows/ont_assembly'
 include { PACBIO_ASSEMBLY  } from './workflows/pacbio_assembly'
 include { COMBINED_ASSEMBLY } from './workflows/combined_assembly'
 include { TECH_COMPARISON  } from './workflows/comparison'
+include { samplesheetRows; rowPath } from './functions/samplesheet'
 
 workflow {
 
@@ -29,7 +30,7 @@ workflow {
 ║         Sarashetti et al. 2025                       ║
 ╚══════════════════════════════════════════════════════╝
   Mode     : ${params.mode}
-  Threads  : ${params.threads}
+  Samples  : ${params.samplesheet}
   Output   : ${params.outdir}
 """.stripIndent()
 
@@ -41,21 +42,15 @@ workflow {
     // -------------------------------------------------------
     // Shared input channels
     // -------------------------------------------------------
-    ch_long_reads = Channel.of(
-        ['Daughter', 'hifi', file(params.daughter_hifi, checkIfExists: true)],
-        ['Daughter', 'ont',  file(params.daughter_ont,  checkIfExists: true)],
-        ['Father',   'ont',  file(params.father_ont,    checkIfExists: true)],
-        ['Mother',   'ont',  file(params.mother_ont,    checkIfExists: true)]
-    )
+    def rows = samplesheetRows()
+    ch_long_reads = Channel.fromList(rows.findAll { r -> r.type in ['hifi', 'ont'] })
+        .map { r -> [r.sample, r.type, file(rowPath(r), checkIfExists: true)] }
     // Illumina: stats per lane file (R1 and R2)
-    ch_illumina_files = Channel.of('Daughter', 'Father', 'Mother').flatMap { s ->
-        def key = s.toLowerCase()
-        (files(params["${key}_ill_r1"], checkIfExists: true) + files(params["${key}_ill_r2"], checkIfExists: true))
-            .sort().collect { f -> [s, "illumina_${f.simpleName}", f] }
-    }
+    ch_illumina_files = Channel.fromList(rows.findAll { r -> r.type in ['illumina_r1', 'illumina_r2'] })
+        .flatMap { r -> files(rowPath(r), checkIfExists: true).sort().collect { f -> [r.sample, "illumina_${f.simpleName}", f] } }
     ch_all_reads = ch_long_reads.mix(ch_illumina_files)
 
-    ch_ont_reads = ch_long_reads.filter { s, dtype, f -> dtype == 'ont' }.map { s, dtype, f -> [s, f] }
+    ch_ont_reads = ch_long_reads.filter { _s, dtype, _f -> dtype == 'ont' }.map { s, _dtype, f -> [s, f] }
 
     no_file = file('NO_FILE')
 
@@ -63,38 +58,43 @@ workflow {
     // Mode routing
     // -------------------------------------------------------
 
+    def ch_versions = channel.empty()
+
     if (params.mode == 'qc' || params.mode == 'all') {
         QC(ch_all_reads, ch_ont_reads)
+        ch_versions = ch_versions.mix(QC.out.versions)
     }
 
     if (params.mode == 'sr_only' || params.mode == 'all') {
         SR_ASSEMBLY()
+        ch_versions = ch_versions.mix(SR_ASSEMBLY.out.versions)
     }
 
     if (params.mode == 'ont_only' || params.mode == 'all') {
-        // k-mers from combined if already built, otherwise pass no_file
         ONT_ASSEMBLY(no_file, no_file)
+        ch_versions = ch_versions.mix(ONT_ASSEMBLY.out.versions)
     }
 
     if (params.mode == 'pacbio_only' || params.mode == 'all') {
         PACBIO_ASSEMBLY(no_file, no_file)
+        ch_versions = ch_versions.mix(PACBIO_ASSEMBLY.out.versions)
     }
 
     if (params.mode == 'combined' || params.mode == 'all') {
         COMBINED_ASSEMBLY()
+        ch_versions = ch_versions.mix(COMBINED_ASSEMBLY.out.versions)
     }
 
     if (params.mode == 'all') {
-        // Collect assemblies from all modes for comparison
-        def ch_comparison = Channel.empty()
-
-        if (params.mode == 'all') {
-            ch_comparison = ch_comparison.mix(
-                SR_ASSEMBLY.out.megahit_contigs.map { s, fa -> [s, 'megahit', fa] }
-            )
-        }
-
-        TECH_COMPARISON(ch_comparison)
+        // cross-technology comparison of the short-read assemblies
+        TECH_COMPARISON(SR_ASSEMBLY.out.megahit_contigs.map { s, fa -> [s, 'megahit', fa] })
+        ch_versions = ch_versions.mix(TECH_COMPARISON.out.versions)
     }
+
+    // One report of every tool version actually used: results/pipeline_info/software_versions.yml
+    ch_versions
+        .map { f -> f.text.trim() }
+        .unique()
+        .collectFile(name: 'software_versions.yml', storeDir: "${params.outdir}/pipeline_info", newLine: true, sort: true)
 }
 

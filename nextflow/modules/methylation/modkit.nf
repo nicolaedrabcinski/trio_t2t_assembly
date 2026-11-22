@@ -1,7 +1,7 @@
 process MODKIT {
     tag "${sample_id}_${hap}"
     label 'process_high'
-    conda "${projectDir}/envs/modkit.yml"
+    conda "${projectDir}/envs/modkit.lock.txt"
     publishDir { "${params.outdir}/methylation/${sample_id}/modkit" }, mode: params.publish_dir_mode
 
     input:
@@ -25,5 +25,11 @@ process MODKIT {
     "${task.process}":
         modkit: \$(modkit --version 2>&1 | head -1 | sed 's/mod_kit //')
     END_VERSIONS
+    """
+
+    stub:
+    """
+    touch ${sample_id}_${hap}_cpg.bed
+    echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

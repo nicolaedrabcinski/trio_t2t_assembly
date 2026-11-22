@@ -1,3 +1,4 @@
+include { sampleName; readFile } from '../functions/samplesheet'
 include { HIFIASM       } from '../modules/assembly/hifiasm'
 include { VERKKO        } from '../modules/assembly/verkko'
 include { GFA_TO_FASTA  } from '../modules/utils/gfa_to_fasta'
@@ -11,7 +12,7 @@ workflow PACBIO_ASSEMBLY {
 
     main:
     no_file = file('NO_FILE')
-    ch_hifi = Channel.value(['Daughter', file(params.daughter_hifi)])
+    ch_hifi = Channel.value([sampleName('child'), readFile('child', 'hifi')])
 
     // --- Hifiasm haploid ---
     HIFIASM(ch_hifi)
@@ -23,8 +24,8 @@ workflow PACBIO_ASSEMBLY {
 
     // --- Verkko HiFi-only haploid ---
     ch_verkko_haploid = Channel.value([
-        'Daughter', 'pacbio_only',
-        file(params.daughter_hifi),
+        sampleName('child'), 'pacbio_only',
+        readFile('child', 'hifi'),
         no_file, no_file, no_file
     ])
     VERKKO(ch_verkko_haploid)

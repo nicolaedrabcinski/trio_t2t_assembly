@@ -4,7 +4,7 @@
 process TGS_GAPCLOSER {
     tag "$sample_id"
     label 'process_high'
-    conda "${projectDir}/envs/tgsgapcloser.yml"
+    conda "${projectDir}/envs/tgsgapcloser.lock.txt"
     publishDir { "${params.outdir}/assembly/${sample_id}/gap_filling" }, mode: params.publish_dir_mode
 
     input:
@@ -63,5 +63,12 @@ process TGS_GAPCLOSER {
     "${task.process}":
         tgs-gapcloser: "1.2.1"
     END_VERSIONS
+    """
+
+    stub:
+    """
+    touch ${sample_id}_${hap}_gapclosed.fa
+    touch tgsgapcloser.log
+    echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

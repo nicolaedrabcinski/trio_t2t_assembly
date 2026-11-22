@@ -1,7 +1,7 @@
 process SEQTK_SAMPLE {
     tag "${sample_id} ${fraction}"
     label 'process_medium'
-    conda "${projectDir}/envs/seqtk.yml"
+    conda "${projectDir}/envs/seqtk.lock.txt"
     publishDir { "${params.outdir}/utils/subsampled/${sample_id}" }, mode: params.publish_dir_mode
 
     input:
@@ -20,5 +20,12 @@ process SEQTK_SAMPLE {
     "${task.process}":
         seqtk: \$(seqtk 2>&1 | grep Version | sed 's/Version: //')
     END_VERSIONS
+    """
+
+    stub:
+    """
+    echo | gzip > ${sample_id}_sub_R1.fastq.gz
+    echo | gzip > ${sample_id}_sub_R2.fastq.gz
+    echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

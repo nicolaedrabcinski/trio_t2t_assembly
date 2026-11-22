@@ -3,7 +3,7 @@
 process SCAFFOLD_BY_TEMPLATE {
     tag "${sample_id}_${hap}"
     label 'process_low'
-    conda "${projectDir}/envs/python.yml"
+    conda "${projectDir}/envs/uv.lock.txt"
     publishDir { "${params.outdir}/assembly/${sample_id}/scaffolding/${hap}" }, mode: params.publish_dir_mode
 
     input:
@@ -24,5 +24,14 @@ process SCAFFOLD_BY_TEMPLATE {
         --prefix ${sample_id}_${hap} \\
         --min-span ${params.scaffold_min_span} \\
         --min-chrom-cov ${params.scaffold_min_chrom_cov}
+    """
+
+    stub:
+    """
+    touch ${sample_id}_${hap}_scaffolds.fa
+    touch ${sample_id}_${hap}_selection.tsv
+    touch ${sample_id}_${hap}_unplaced.tsv
+    touch ${sample_id}_${hap}_gaps.bed
+    echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

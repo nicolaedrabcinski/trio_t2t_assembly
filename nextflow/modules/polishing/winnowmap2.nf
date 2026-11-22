@@ -1,7 +1,7 @@
 process WINNOWMAP2 {
     tag "${sample_id}_${hap}_${read_type}"
     label 'process_high'
-    conda "${projectDir}/envs/winnowmap2.yml"
+    conda "${projectDir}/envs/winnowmap2.lock.txt"
     publishDir { "${params.outdir}/polishing/${sample_id}/${hap}" }, mode: params.publish_dir_mode
 
     input:
@@ -35,5 +35,12 @@ process WINNOWMAP2 {
     "${task.process}":
         winnowmap: \$(winnowmap --version 2>&1 | head -1)
     END_VERSIONS
+    """
+
+    stub:
+    """
+    touch ${sample_id}_${hap}_${read_type}.bam
+    touch ${sample_id}_${hap}_${read_type}.bam.bai
+    echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

@@ -1,3 +1,4 @@
+include { samplesheetRows; sampleName; readFile } from '../functions/samplesheet'
 include { FLYE          } from '../modules/assembly/flye'
 include { VERKKO        } from '../modules/assembly/verkko'
 include { SEQKIT_STATS  } from '../modules/qc/seqkit_stats'
@@ -12,28 +13,26 @@ workflow ONT_ASSEMBLY {
     no_file = file('NO_FILE')
 
     // ONT samples: [sample_id, reads, coverage]
-    ch_ont_samples = Channel.from([
-        ['Daughter', file(params.daughter_ont), 17.5],
-        ['Father',   file(params.father_ont),   11.9],
-        ['Mother',   file(params.mother_ont),   11.0]
-    ])
+    ch_ont_samples = Channel.of('child', 'father', 'mother').map { role ->
+        def row = samplesheetRows().find { r -> r.role == role && r.type == 'ont' }
+        [sampleName(role), readFile(role, 'ont'), row.coverage as Float]
+    }
 
     // --- Flye: all three samples ---
     FLYE(ch_ont_samples)
 
     // --- Verkko ONT-only ---
-    // Daughter: with trio k-mers (if available); Father/Mother: without
-    ch_verkko_daughter = Channel.value(['Daughter', 'ont_only',
-        no_file,                    // no HiFi
-        file(params.daughter_ont),  // ONT
+    // child: with trio k-mers (if available); parents: without
+    ch_verkko_daughter = Channel.value([sampleName('child'), 'ont_only',
+        no_file,                       // no HiFi
+        readFile('child', 'ont'),      // ONT
         ch_pat_kmers,
         ch_mat_kmers
     ])
 
-    ch_verkko_parents = Channel.from([
-        ['Father', 'ont_only', no_file, file(params.father_ont), no_file, no_file],
-        ['Mother', 'ont_only', no_file, file(params.mother_ont), no_file, no_file]
-    ])
+    ch_verkko_parents = Channel.of('father', 'mother').map { role ->
+        [sampleName(role), 'ont_only', no_file, readFile(role, 'ont'), no_file, no_file]
+    }
 
     VERKKO(ch_verkko_daughter.mix(ch_verkko_parents))
 

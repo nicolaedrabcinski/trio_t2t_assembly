@@ -1,7 +1,7 @@
 process LIFTOFF {
     tag "${sample_id}_${hap}"
     label 'process_high'
-    conda "${projectDir}/envs/liftoff.yml"
+    conda "${projectDir}/envs/liftoff.lock.txt"
     publishDir { "${params.outdir}/annotation/${sample_id}/liftoff" }, mode: params.publish_dir_mode
 
     input:
@@ -28,5 +28,12 @@ process LIFTOFF {
     "${task.process}":
         liftoff: \$(liftoff --version 2>&1 | head -1 | sed 's/Liftoff v//')
     END_VERSIONS
+    """
+
+    stub:
+    """
+    touch ${sample_id}_${hap}_liftoff.gff3
+    touch ${sample_id}_${hap}_unmapped.txt
+    echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

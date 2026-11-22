@@ -5,7 +5,7 @@
 process VERKKO {
     tag "${sample_id}_${mode}"
     label 'process_high'
-    conda "${projectDir}/envs/verkko.yml"
+    conda "${projectDir}/envs/verkko.lock.txt"
     publishDir { "${params.outdir}/assembly/${mode}/${sample_id}/verkko" }, mode: params.publish_dir_mode
 
     input:
@@ -38,5 +38,13 @@ process VERKKO {
     "${task.process}":
         verkko: \$(verkko --version 2>&1 | head -1)
     END_VERSIONS
+    """
+
+    stub:
+    """
+    mkdir -p asm
+    touch asm/assembly.fasta asm/assembly.haplotype1.fasta asm/assembly.haplotype2.fasta
+    touch verkko.log
+    echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

@@ -1,7 +1,7 @@
 process SYRI {
     tag "${sample_id}_${hap}"
     label 'process_medium'
-    conda "${projectDir}/envs/syri.yml"
+    conda "${projectDir}/envs/syri.lock.txt"
     publishDir { "${params.outdir}/sv/${sample_id}/syri" }, mode: params.publish_dir_mode
 
     input:
@@ -29,5 +29,12 @@ process SYRI {
     "${task.process}":
         syri: \$(syri --version 2>&1 | head -1)
     END_VERSIONS
+    """
+
+    stub:
+    """
+    touch syri.out
+    touch syri.vcf
+    echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

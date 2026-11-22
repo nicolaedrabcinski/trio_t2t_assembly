@@ -2,7 +2,7 @@
 process MERYL_COUNT_HPC {
     tag "$sample_id"
     label 'process_high'
-    conda "${projectDir}/envs/meryl.yml"
+    conda "${projectDir}/envs/meryl.lock.txt"
     publishDir "${params.outdir}/kmer", mode: params.publish_dir_mode
 
     input:
@@ -23,5 +23,11 @@ process MERYL_COUNT_HPC {
     "${task.process}":
         meryl: \$(meryl --version 2>&1 | head -1)
     END_VERSIONS
+    """
+
+    stub:
+    """
+    mkdir -p ${sample_id}_k${kmer_size}_hpc.meryl
+    echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

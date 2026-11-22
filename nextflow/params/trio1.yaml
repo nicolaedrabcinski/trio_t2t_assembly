@@ -1,0 +1,8 @@
+# Trio 1 (Daughter / Father / Mother). Dataset parameters; the mode is given on the command line:
+#   nextflow run main.nf -params-file params/trio1.yaml --mode combined -resume -bg
+samplesheet: samplesheets/trio1.csv
+hifiasm_hom_cov: 30              # homozygous HiFi coverage (HiFi ~31.8x)
+sr_fraction:                     # sr_only: Illumina subsample fraction to reach ~50x together with BGI
+  child: 0.129                   # 2192M reads (110x)
+  father: 0.212                  # 1525M reads (77x)
+  mother: 0.250                  # BGI BAM not counted; estimate

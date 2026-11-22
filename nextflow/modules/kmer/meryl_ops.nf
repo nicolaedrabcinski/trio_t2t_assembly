@@ -2,7 +2,7 @@
 process MERYL_DIFFERENCE {
     tag "${label_a}_minus_${label_b}"
     label 'process_high'
-    conda "${projectDir}/envs/meryl.yml"
+    conda "${projectDir}/envs/meryl.lock.txt"
     publishDir "${params.outdir}/kmer", mode: params.publish_dir_mode
 
     input:
@@ -25,13 +25,19 @@ process MERYL_DIFFERENCE {
         meryl: \$(meryl --version 2>&1 | head -1)
     END_VERSIONS
     """
+
+    stub:
+    """
+    mkdir -p ${out_name}.meryl
+    echo '"${task.process}": {stub: true}' > versions.yml
+    """
 }
 
 // Union of multiple meryl databases (for hybrid Merqury QV)
 process MERYL_UNION {
     tag "$out_name"
     label 'process_medium'
-    conda "${projectDir}/envs/meryl.yml"
+    conda "${projectDir}/envs/meryl.lock.txt"
     publishDir "${params.outdir}/kmer", mode: params.publish_dir_mode
 
     input:
@@ -52,5 +58,11 @@ process MERYL_UNION {
     "${task.process}":
         meryl: \$(meryl --version 2>&1 | head -1)
     END_VERSIONS
+    """
+
+    stub:
+    """
+    mkdir -p ${out_name}.meryl
+    echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

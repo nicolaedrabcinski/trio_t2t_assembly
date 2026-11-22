@@ -1,7 +1,7 @@
 process FLYE {
     tag "$sample_id"
     label 'process_high'
-    conda "${projectDir}/envs/flye.yml"
+    conda "${projectDir}/envs/flye.lock.txt"
     publishDir { "${params.outdir}/assembly/ont_only/${sample_id}/flye" }, mode: params.publish_dir_mode
 
     input:
@@ -35,5 +35,13 @@ process FLYE {
     "${task.process}":
         flye: \$(flye --version 2>&1 | head -1)
     END_VERSIONS
+    """
+
+    stub:
+    """
+    touch ${sample_id}_flye_assembly.fasta
+    touch ${sample_id}_flye_assembly_info.txt
+    touch flye.log
+    echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

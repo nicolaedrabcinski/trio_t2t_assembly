@@ -1,7 +1,7 @@
 process MERFIN_POLISH {
     tag "$sample_id"
     label 'process_high'
-    conda "${projectDir}/envs/merfin.yml"
+    conda "${projectDir}/envs/merfin.lock.txt"
     publishDir { "${params.outdir}/polishing/${sample_id}/merfin" }, mode: params.publish_dir_mode
 
     input:
@@ -26,5 +26,11 @@ process MERFIN_POLISH {
     "${task.process}":
         merfin: \$(merfin --version 2>&1 | head -1 | sed 's/merfin //')
     END_VERSIONS
+    """
+
+    stub:
+    """
+    touch ${sample_id}_${hap}_merfin.polish.vcf
+    echo '"${task.process}": {stub: true}' > versions.yml
     """
 }
