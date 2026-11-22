@@ -52,7 +52,6 @@ workflow {
 
     ch_ont_reads = ch_long_reads.filter { _s, dtype, _f -> dtype == 'ont' }.map { s, _dtype, f -> [s, f] }
 
-    no_file = file('NO_FILE')
 
     // -------------------------------------------------------
     // Mode routing
@@ -71,12 +70,12 @@ workflow {
     }
 
     if (params.mode == 'ont_only' || params.mode == 'all') {
-        ONT_ASSEMBLY(no_file, no_file)
+        ONT_ASSEMBLY([], [])
         ch_versions = ch_versions.mix(ONT_ASSEMBLY.out.versions)
     }
 
     if (params.mode == 'pacbio_only' || params.mode == 'all') {
-        PACBIO_ASSEMBLY(no_file, no_file)
+        PACBIO_ASSEMBLY([], [])
         ch_versions = ch_versions.mix(PACBIO_ASSEMBLY.out.versions)
     }
 

@@ -7,7 +7,7 @@ process QUAST {
     input:
     val group_name
     path assemblies
-    path reference
+    path reference, arity: '0..1'   // [] when there is no reference
 
     output:
     path "report.tsv"  , emit: report
@@ -15,7 +15,7 @@ process QUAST {
     path "versions.yml", emit: versions
 
     script:
-    def ref_flag = reference.name != 'NO_FILE' ? "--reference ${reference}" : ""
+    def ref_flag = reference ? "--reference ${reference}" : ""
     """
     quast.py \\
         ${ref_flag} \\

@@ -47,7 +47,7 @@ process HIFIASM_TRIO {
     publishDir { "${params.outdir}/assembly/combined/${sample_id}/hifiasm_trio" }, mode: params.publish_dir_mode
 
     input:
-    tuple val(sample_id), path(hifi_reads), path(ont_reads), path(pat_kmers), path(mat_kmers)
+    tuple val(sample_id), path(hifi_reads), path(ont_reads, arity: '0..1'), path(pat_kmers), path(mat_kmers)   // ont_reads: [] when absent
     val hom_cov
 
     output:
@@ -57,7 +57,7 @@ process HIFIASM_TRIO {
     path "versions.yml"    , emit: versions
 
     script:
-    def ul_flag = ont_reads.name != 'NO_FILE' ? "--ul ${ont_reads}" : ""
+    def ul_flag = ont_reads ? "--ul ${ont_reads}" : ""
     """
     set -o pipefail
 

@@ -10,7 +10,6 @@ workflow ONT_ASSEMBLY {
     ch_mat_kmers    // path: maternal-specific k-mers meryl DB (optional)
 
     main:
-    no_file = file('NO_FILE')
 
     // ONT samples: [sample_id, reads, coverage]
     ch_ont_samples = Channel.of('child', 'father', 'mother').map { role ->
@@ -24,14 +23,14 @@ workflow ONT_ASSEMBLY {
     // --- Verkko ONT-only ---
     // child: with trio k-mers (if available); parents: without
     ch_verkko_daughter = Channel.value([sampleName('child'), 'ont_only',
-        no_file,                       // no HiFi
+        [],                            // no HiFi
         readFile('child', 'ont'),      // ONT
         ch_pat_kmers,
         ch_mat_kmers
     ])
 
     ch_verkko_parents = Channel.of('father', 'mother').map { role ->
-        [sampleName(role), 'ont_only', no_file, readFile(role, 'ont'), no_file, no_file]
+        [sampleName(role), 'ont_only', [], readFile(role, 'ont'), [], []]
     }
 
     VERKKO(ch_verkko_daughter.mix(ch_verkko_parents))

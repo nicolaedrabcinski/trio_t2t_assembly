@@ -9,7 +9,8 @@ process VERKKO {
     publishDir { "${params.outdir}/assembly/${mode}/${sample_id}/verkko" }, mode: params.publish_dir_mode
 
     input:
-    tuple val(sample_id), val(mode), path(hifi_reads), path(ont_reads), path(pat_kmers), path(mat_kmers)
+    // optional inputs: pass [] when absent (no HiFi / no ONT / no trio k-mers)
+    tuple val(sample_id), val(mode), path(hifi_reads, arity: '0..*'), path(ont_reads, arity: '0..*'), path(pat_kmers, arity: '0..1'), path(mat_kmers, arity: '0..1')
 
     output:
     tuple val(sample_id), val(mode), path("asm/assembly*.fasta"), emit: fasta   // assembly.fasta (+ haplotype1/2 in trio mode)
@@ -17,9 +18,9 @@ process VERKKO {
     path "versions.yml"                                       , emit: versions
 
     script:
-    def hifi_flag  = hifi_reads.name != 'NO_FILE' ? "--hifi ${hifi_reads}" : ""
-    def ont_flag   = ont_reads.name  != 'NO_FILE' ? "--nano ${ont_reads}"  : ""
-    def trio_flags = (pat_kmers.name != 'NO_FILE' && mat_kmers.name != 'NO_FILE') \
+    def hifi_flag  = hifi_reads ? "--hifi ${hifi_reads}" : ""
+    def ont_flag   = ont_reads  ? "--nano ${ont_reads}"  : ""
+    def trio_flags = (pat_kmers && mat_kmers) \
                      ? "--hap-kmers ${pat_kmers} ${mat_kmers} trio" : ""
     // leave ~10 GB of the task memory to the OS and verkko's own launcher
     def local_mem  = task.memory.toGiga() - 10

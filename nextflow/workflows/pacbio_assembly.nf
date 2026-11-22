@@ -11,7 +11,6 @@ workflow PACBIO_ASSEMBLY {
     ch_mat_kmers    // path to maternal meryl DB
 
     main:
-    no_file = file('NO_FILE')
     ch_hifi = Channel.value([sampleName('child'), readFile('child', 'hifi')])
 
     // --- Hifiasm haploid ---
@@ -26,7 +25,7 @@ workflow PACBIO_ASSEMBLY {
     ch_verkko_haploid = Channel.value([
         sampleName('child'), 'pacbio_only',
         readFile('child', 'hifi'),
-        no_file, no_file, no_file
+        [], [], []
     ])
     VERKKO(ch_verkko_haploid)
 

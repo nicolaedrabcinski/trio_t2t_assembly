@@ -5,7 +5,7 @@ process SPADES {
     publishDir { "${params.outdir}/assembly/sr_only/${sample_id}/spades" }, mode: params.publish_dir_mode
 
     input:
-    tuple val(sample_id), path(r1_lib1), path(r2_lib1), path(r1_lib2), path(r2_lib2)
+    tuple val(sample_id), path(r1_lib1), path(r2_lib1), path(r1_lib2, arity: '0..*'), path(r2_lib2, arity: '0..*')   // second library: [] when absent
 
     output:
     tuple val(sample_id), path("${sample_id}_spades_scaffolds.fa"), emit: scaffolds
@@ -14,7 +14,7 @@ process SPADES {
     path "versions.yml"                                            , emit: versions
 
     script:
-    def lib2_flags = r1_lib2.name != 'NO_FILE' ? "--pe2-1 ${r1_lib2} --pe2-2 ${r2_lib2}" : ""
+    def lib2_flags = r1_lib2 ? "--pe2-1 ${r1_lib2} --pe2-2 ${r2_lib2}" : ""
     """
     set -o pipefail
 
