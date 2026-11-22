@@ -4,7 +4,7 @@ process DEEPVARIANT {
     tag "${sample_id}_${hap}"
     label 'process_high'
     container 'google/deepvariant:1.6.1'
-    publishDir { "${params.outdir}/polishing/${sample_id}/deepvariant" }, mode: params.publish_dir_mode
+    publishDir { "${params.outdir}/polishing/${sample_id}/deepvariant" }, mode: params.publish_dir_mode, saveAs: { fn -> fn == 'versions.yml' ? null : fn }
 
     input:
     tuple val(sample_id), val(hap), path(assembly), path(fai), path(bam), path(bai)

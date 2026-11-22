@@ -2,7 +2,7 @@
 process MULTIQC {
     label 'process_low'
     conda "${projectDir}/envs/multiqc.lock.txt"
-    publishDir "${params.outdir}/qc/multiqc", mode: params.publish_dir_mode
+    publishDir "${params.outdir}/qc/multiqc", mode: params.publish_dir_mode, saveAs: { fn -> fn == 'versions.yml' ? null : fn }
 
     input:
     path qc_files, stageAs: 'qc/*'

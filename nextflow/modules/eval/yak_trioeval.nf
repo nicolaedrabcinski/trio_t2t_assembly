@@ -3,7 +3,7 @@ process YAK_TRIOEVAL {
     tag "${sample_id}_${hap}"
     label 'process_medium'
     conda "${projectDir}/envs/yak.lock.txt"
-    publishDir { "${params.outdir}/eval/${sample_id}/yak_trioeval" }, mode: params.publish_dir_mode
+    publishDir { "${params.outdir}/eval/${sample_id}/yak_trioeval" }, mode: params.publish_dir_mode, saveAs: { fn -> fn == 'versions.yml' ? null : fn }
 
     input:
     tuple val(sample_id), val(hap), path(assembly), path(pat_yak), path(mat_yak)

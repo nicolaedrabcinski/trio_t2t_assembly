@@ -3,7 +3,7 @@ process FASTQC {
     tag "${sample_id}_${data_type}"
     label 'process_low'
     conda "${projectDir}/envs/fastqc.lock.txt"
-    publishDir { "${params.outdir}/qc/fastqc/${sample_id}" }, mode: params.publish_dir_mode
+    publishDir { "${params.outdir}/qc/fastqc/${sample_id}" }, mode: params.publish_dir_mode, saveAs: { fn -> fn == 'versions.yml' ? null : fn }
 
     input:
     tuple val(sample_id), val(data_type), path(reads)

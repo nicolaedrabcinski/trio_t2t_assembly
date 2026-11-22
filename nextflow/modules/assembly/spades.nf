@@ -2,7 +2,7 @@ process SPADES {
     tag "$sample_id"
     label 'process_very_high'
     conda "${projectDir}/envs/spades.lock.txt"
-    publishDir { "${params.outdir}/assembly/sr_only/${sample_id}/spades" }, mode: params.publish_dir_mode
+    publishDir { "${params.outdir}/assembly/sr_only/${sample_id}/spades" }, mode: params.publish_dir_mode, saveAs: { fn -> fn == 'versions.yml' ? null : fn }
 
     input:
     tuple val(sample_id), path(r1_lib1), path(r2_lib1), path(r1_lib2, arity: '0..*'), path(r2_lib2, arity: '0..*')   // second library: [] when absent

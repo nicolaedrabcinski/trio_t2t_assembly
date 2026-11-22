@@ -2,7 +2,7 @@ process SVIM_ASM {
     tag "${sample_id}_${hap}"
     label 'process_medium'
     conda "${projectDir}/envs/svim_asm.lock.txt"
-    publishDir { "${params.outdir}/sv/${sample_id}/svim_asm" }, mode: params.publish_dir_mode
+    publishDir { "${params.outdir}/sv/${sample_id}/svim_asm" }, mode: params.publish_dir_mode, saveAs: { fn -> fn == 'versions.yml' ? null : fn }
 
     input:
     tuple val(sample_id), val(hap), path(assembly), path(ref)

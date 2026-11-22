@@ -3,7 +3,7 @@ process HIFIASM {
     tag "$sample_id"
     label 'process_high'
     conda "${projectDir}/envs/hifiasm.lock.txt"
-    publishDir { "${params.outdir}/assembly/pacbio_only/${sample_id}/hifiasm" }, mode: params.publish_dir_mode
+    publishDir { "${params.outdir}/assembly/pacbio_only/${sample_id}/hifiasm" }, mode: params.publish_dir_mode, saveAs: { fn -> fn == 'versions.yml' ? null : fn }
 
     input:
     tuple val(sample_id), path(hifi_reads)
@@ -44,7 +44,7 @@ process HIFIASM_TRIO {
     tag "$sample_id"
     label 'process_high'
     conda "${projectDir}/envs/hifiasm.lock.txt"
-    publishDir { "${params.outdir}/assembly/combined/${sample_id}/hifiasm_trio" }, mode: params.publish_dir_mode
+    publishDir { "${params.outdir}/assembly/combined/${sample_id}/hifiasm_trio" }, mode: params.publish_dir_mode, saveAs: { fn -> fn == 'versions.yml' ? null : fn }
 
     input:
     tuple val(sample_id), path(hifi_reads), path(ont_reads, arity: '0..*'), path(pat_kmers), path(mat_kmers)   // ont_reads: [] when absent

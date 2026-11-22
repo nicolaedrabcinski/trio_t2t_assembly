@@ -2,7 +2,7 @@ process MEGAHIT {
     tag "$sample_id"
     label 'process_medium'
     conda "${projectDir}/envs/megahit.lock.txt"
-    publishDir { "${params.outdir}/assembly/sr_only/${sample_id}/megahit" }, mode: params.publish_dir_mode
+    publishDir { "${params.outdir}/assembly/sr_only/${sample_id}/megahit" }, mode: params.publish_dir_mode, saveAs: { fn -> fn == 'versions.yml' ? null : fn }
 
     input:
     tuple val(sample_id), path(r1_files), path(r2_files)

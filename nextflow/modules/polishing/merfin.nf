@@ -2,7 +2,7 @@ process MERFIN_POLISH {
     tag "$sample_id"
     label 'process_high'
     conda "${projectDir}/envs/merfin.lock.txt"
-    publishDir { "${params.outdir}/polishing/${sample_id}/merfin" }, mode: params.publish_dir_mode
+    publishDir { "${params.outdir}/polishing/${sample_id}/merfin" }, mode: params.publish_dir_mode, saveAs: { fn -> fn == 'versions.yml' ? null : fn }
 
     input:
     tuple val(sample_id), val(hap), path(assembly), path(vcf), path(readmers), val(peak)

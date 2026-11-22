@@ -2,7 +2,7 @@ process SNIFFLES {
     tag "$sample_id"
     label 'process_medium'
     conda "${projectDir}/envs/sniffles.lock.txt"
-    publishDir { "${params.outdir}/polishing/${sample_id}/sniffles" }, mode: params.publish_dir_mode
+    publishDir { "${params.outdir}/polishing/${sample_id}/sniffles" }, mode: params.publish_dir_mode, saveAs: { fn -> fn == 'versions.yml' ? null : fn }
 
     input:
     tuple val(sample_id), val(hap), path(bam), path(bai)

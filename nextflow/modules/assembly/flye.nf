@@ -2,7 +2,7 @@ process FLYE {
     tag "$sample_id"
     label 'process_high'
     conda "${projectDir}/envs/flye.lock.txt"
-    publishDir { "${params.outdir}/assembly/ont_only/${sample_id}/flye" }, mode: params.publish_dir_mode
+    publishDir { "${params.outdir}/assembly/ont_only/${sample_id}/flye" }, mode: params.publish_dir_mode, saveAs: { fn -> fn == 'versions.yml' ? null : fn }
 
     input:
     tuple val(sample_id), path(ont_reads), val(coverage)

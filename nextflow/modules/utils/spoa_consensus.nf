@@ -3,7 +3,7 @@ process SPOA_CONSENSUS {
     tag "$sample_id"
     label 'process_medium'
     conda "${projectDir}/envs/spoa.lock.txt"
-    publishDir { "${params.outdir}/assembly/${sample_id}/telomere_patch" }, mode: params.publish_dir_mode
+    publishDir { "${params.outdir}/assembly/${sample_id}/telomere_patch" }, mode: params.publish_dir_mode, saveAs: { fn -> fn == 'versions.yml' ? null : fn }
 
     input:
     tuple val(sample_id), val(region), path(reads_fasta)

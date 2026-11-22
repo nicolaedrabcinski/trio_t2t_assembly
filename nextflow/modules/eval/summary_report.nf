@@ -3,7 +3,7 @@ process SUMMARY_REPORT {
     tag "${sample_id}"
     label 'process_low'
     conda "${projectDir}/envs/uv.lock.txt"
-    publishDir { "${params.outdir}/summary" }, mode: params.publish_dir_mode
+    publishDir { "${params.outdir}/summary" }, mode: params.publish_dir_mode, saveAs: { fn -> fn == 'versions.yml' ? null : fn }
 
     input:
     // entries: [kind, hap] for every staged file, in the same order

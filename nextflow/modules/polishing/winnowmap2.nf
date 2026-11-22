@@ -2,7 +2,7 @@ process WINNOWMAP2 {
     tag "${sample_id}_${hap}_${read_type}"
     label 'process_high'
     conda "${projectDir}/envs/winnowmap2.lock.txt"
-    publishDir { "${params.outdir}/polishing/${sample_id}/${hap}" }, mode: params.publish_dir_mode
+    publishDir { "${params.outdir}/polishing/${sample_id}/${hap}" }, mode: params.publish_dir_mode, saveAs: { fn -> fn == 'versions.yml' ? null : fn }
 
     input:
     tuple val(sample_id), val(hap), path(assembly), path(reads)

@@ -5,7 +5,7 @@ process MD5_CHECK {
     label 'process_low'
     conda "${projectDir}/envs/coreutils.lock.txt"
     errorStrategy 'terminate'
-    publishDir "${params.outdir}/qc/md5", mode: params.publish_dir_mode
+    publishDir "${params.outdir}/qc/md5", mode: params.publish_dir_mode, saveAs: { fn -> fn == 'versions.yml' ? null : fn }
 
     input:
     tuple val(sample_id), path(data_files, stageAs: 'data/*'), path(md5_lists, stageAs: 'md5/*')

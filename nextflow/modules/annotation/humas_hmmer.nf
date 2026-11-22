@@ -5,7 +5,7 @@ process HUMAS_HMMER {
     tag "${sample_id}_${hap}"
     label 'process_high'
     conda "${projectDir}/envs/hmmer.lock.txt"
-    publishDir { "${params.outdir}/annotation/${sample_id}/humas_hmmer/${hap}" }, mode: params.publish_dir_mode
+    publishDir { "${params.outdir}/annotation/${sample_id}/humas_hmmer/${hap}" }, mode: params.publish_dir_mode, saveAs: { fn -> fn == 'versions.yml' ? null : fn }
 
     input:
     tuple val(sample_id), val(hap), path(assembly)

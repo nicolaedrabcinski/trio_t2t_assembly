@@ -2,7 +2,7 @@ process MODKIT {
     tag "${sample_id}_${hap}"
     label 'process_high'
     conda "${projectDir}/envs/modkit.lock.txt"
-    publishDir { "${params.outdir}/methylation/${sample_id}/modkit" }, mode: params.publish_dir_mode
+    publishDir { "${params.outdir}/methylation/${sample_id}/modkit" }, mode: params.publish_dir_mode, saveAs: { fn -> fn == 'versions.yml' ? null : fn }
 
     input:
     tuple val(sample_id), val(hap), path(bam), path(bai), path(assembly)

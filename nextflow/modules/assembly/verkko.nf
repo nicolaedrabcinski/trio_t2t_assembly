@@ -6,7 +6,7 @@ process VERKKO {
     tag "${sample_id}_${mode}"
     label 'process_high'
     conda "${projectDir}/envs/verkko.lock.txt"
-    publishDir { "${params.outdir}/assembly/${mode}/${sample_id}/verkko" }, mode: params.publish_dir_mode
+    publishDir { "${params.outdir}/assembly/${mode}/${sample_id}/verkko" }, mode: params.publish_dir_mode, saveAs: { fn -> fn == 'versions.yml' ? null : fn }
 
     input:
     // optional inputs: pass [] when absent (no HiFi / no ONT / no trio k-mers)

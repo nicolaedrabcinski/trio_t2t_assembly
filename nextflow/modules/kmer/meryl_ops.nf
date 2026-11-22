@@ -3,7 +3,7 @@ process MERYL_DIFFERENCE {
     tag "${label_a}_minus_${label_b}"
     label 'process_high'
     conda "${projectDir}/envs/meryl.lock.txt"
-    publishDir "${params.outdir}/kmer", mode: params.publish_dir_mode
+    publishDir "${params.outdir}/kmer", mode: params.publish_dir_mode, saveAs: { fn -> fn == 'versions.yml' ? null : fn }
 
     input:
     tuple val(label_a), path(meryl_a)
@@ -38,7 +38,7 @@ process MERYL_UNION {
     tag "$out_name"
     label 'process_medium'
     conda "${projectDir}/envs/meryl.lock.txt"
-    publishDir "${params.outdir}/kmer", mode: params.publish_dir_mode
+    publishDir "${params.outdir}/kmer", mode: params.publish_dir_mode, saveAs: { fn -> fn == 'versions.yml' ? null : fn }
 
     input:
     path meryl_dbs

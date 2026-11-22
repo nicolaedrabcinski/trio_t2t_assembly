@@ -2,7 +2,7 @@ process SEQKIT_STATS {
     tag "$sample_id"
     label 'process_low'
     conda "${projectDir}/envs/seqkit.lock.txt"
-    publishDir "${params.outdir}/qc/seqkit", mode: params.publish_dir_mode
+    publishDir "${params.outdir}/qc/seqkit", mode: params.publish_dir_mode, saveAs: { fn -> fn == 'versions.yml' ? null : fn }
 
     input:
     tuple val(sample_id), val(data_type), path(reads)

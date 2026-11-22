@@ -2,7 +2,7 @@ process REPEATMASKER {
     tag "${sample_id}_${hap}"
     label 'process_very_high'
     conda "${projectDir}/envs/repeatmasker.lock.txt"
-    publishDir { "${params.outdir}/annotation/${sample_id}/repeatmasker" }, mode: params.publish_dir_mode
+    publishDir { "${params.outdir}/annotation/${sample_id}/repeatmasker" }, mode: params.publish_dir_mode, saveAs: { fn -> fn == 'versions.yml' ? null : fn }
 
     input:
     tuple val(sample_id), val(hap), path(assembly)

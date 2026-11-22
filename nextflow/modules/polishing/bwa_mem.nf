@@ -2,7 +2,7 @@ process BWA_MEM {
     tag "$sample_id"
     label 'process_high'
     conda "${projectDir}/envs/bwa_mem.lock.txt"
-    publishDir { "${params.outdir}/polishing/${sample_id}/bwa" }, mode: params.publish_dir_mode
+    publishDir { "${params.outdir}/polishing/${sample_id}/bwa" }, mode: params.publish_dir_mode, saveAs: { fn -> fn == 'versions.yml' ? null : fn }
 
     input:
     tuple val(sample_id), val(hap), path(assembly), path(r1), path(r2)

@@ -2,7 +2,7 @@ process BAM_TO_FASTQ {
     tag "$sample_id"
     label 'process_medium'
     conda "${projectDir}/envs/samtools.lock.txt"
-    publishDir "${params.outdir}/utils/bam2fastq", mode: params.publish_dir_mode
+    publishDir "${params.outdir}/utils/bam2fastq", mode: params.publish_dir_mode, saveAs: { fn -> fn == 'versions.yml' ? null : fn }
 
     input:
     tuple val(sample_id), path(bam)

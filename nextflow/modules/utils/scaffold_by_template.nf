@@ -4,7 +4,7 @@ process SCAFFOLD_BY_TEMPLATE {
     tag "${sample_id}_${hap}"
     label 'process_low'
     conda "${projectDir}/envs/uv.lock.txt"
-    publishDir { "${params.outdir}/assembly/${sample_id}/scaffolding/${hap}" }, mode: params.publish_dir_mode
+    publishDir { "${params.outdir}/assembly/${sample_id}/scaffolding/${hap}" }, mode: params.publish_dir_mode, saveAs: { fn -> fn == 'versions.yml' ? null : fn }
 
     input:
     tuple val(sample_id), val(hap), val(assemblers), path(contigs), path(pafs)

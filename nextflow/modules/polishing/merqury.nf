@@ -2,7 +2,7 @@ process MERQURY {
     tag "${sample_id}_k${kmer_size}"
     label 'process_high'
     conda "${projectDir}/envs/merqury.lock.txt"
-    publishDir { "${params.outdir}/qc/merqury/${sample_id}_k${kmer_size}" }, mode: params.publish_dir_mode
+    publishDir { "${params.outdir}/qc/merqury/${sample_id}_k${kmer_size}" }, mode: params.publish_dir_mode, saveAs: { fn -> fn == 'versions.yml' ? null : fn }
 
     input:
     tuple val(sample_id), path(hybrid_meryl)

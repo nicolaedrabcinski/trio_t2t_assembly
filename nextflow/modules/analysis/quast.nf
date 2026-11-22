@@ -2,7 +2,7 @@ process QUAST {
     tag "$group_name"
     label 'process_medium'
     conda "${projectDir}/envs/quast.lock.txt"
-    publishDir { "${params.outdir}/analysis/tech_comparison/quast/${group_name}" }, mode: params.publish_dir_mode
+    publishDir { "${params.outdir}/analysis/tech_comparison/quast/${group_name}" }, mode: params.publish_dir_mode, saveAs: { fn -> fn == 'versions.yml' ? null : fn }
 
     input:
     val group_name

@@ -26,7 +26,7 @@ process COMPLEASM {
     tag "${sample_id}_${hap}"
     label 'process_medium'
     conda "${projectDir}/envs/compleasm.lock.txt"
-    publishDir { "${params.outdir}/eval/${sample_id}/compleasm/${hap}" }, mode: params.publish_dir_mode
+    publishDir { "${params.outdir}/eval/${sample_id}/compleasm/${hap}" }, mode: params.publish_dir_mode, saveAs: { fn -> fn == 'versions.yml' ? null : fn }
 
     input:
     tuple val(sample_id), val(hap), path(assembly)
