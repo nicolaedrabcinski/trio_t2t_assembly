@@ -4,7 +4,7 @@ process REGION_READS {
     tag "${sample}_${type}"
     label 'process_medium'
     conda "${projectDir}/envs/minimap2_samtools.lock.txt"
-    publishDir "${params.outdir}/reads", mode: 'copy'
+    publishDir "${params.outdir}/reads", mode: 'copy', saveAs: { f -> f == 'versions.yml' ? null : f }
 
     input:
     tuple val(sample), val(role), val(type), path(reads), path(reads2), val(coverage)

@@ -3,7 +3,7 @@
 process REGION_REFS {
     label 'process_low'
     conda "${projectDir}/envs/samtools.lock.txt"
-    publishDir "${params.outdir}", mode: 'copy'
+    publishDir "${params.outdir}", mode: 'copy', saveAs: { f -> f == 'versions.yml' ? null : f }
 
     input:
     path chm13 , stageAs: 'chm13/*'
