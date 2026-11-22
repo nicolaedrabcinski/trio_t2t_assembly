@@ -13,8 +13,8 @@ process BCFTOOLS_POLISH {
 
     script:
     """
-    bgzip -c ${vcf} > polishing.vcf.gz
-    bcftools index polishing.vcf.gz
+    bcftools sort -Oz -o polishing.vcf.gz ${vcf}
+    bcftools index -t polishing.vcf.gz
     bcftools consensus \\
         -f ${assembly} \\
         -H 1 \\

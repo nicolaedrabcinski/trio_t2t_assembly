@@ -1,7 +1,7 @@
 // Samplesheet access. params.samplesheet is a CSV with columns:
 //   sample   - sample name used in outputs (e.g. Daughter)
 //   role     - child | father | mother
-//   type     - hifi | ont | illumina_r1 | illumina_r2 | bgi_r1 | bgi_r2 | bgi_bam
+//   type     - hifi | ont | illumina_r1 | illumina_r2 | bgi_r1 | bgi_r2 | bgi_bam | md5 (provider checksum list)
 //   path     - file or glob (globs: e.g. every lane of an Illumina run); relative paths are taken
 //              relative to the samplesheet's own folder
 //   coverage - read coverage, required for ont rows (Flye --asm-coverage decision)
@@ -12,7 +12,7 @@ def samplesheetRows() {
     }
     def rows = file(params.samplesheet, checkIfExists: true).splitCsv(header: true)
     def roles = ['child', 'father', 'mother']
-    def types = ['hifi', 'ont', 'illumina_r1', 'illumina_r2', 'bgi_r1', 'bgi_r2', 'bgi_bam']
+    def types = ['hifi', 'ont', 'illumina_r1', 'illumina_r2', 'bgi_r1', 'bgi_r2', 'bgi_bam', 'md5']
     rows.each { r ->
         if (!(r.role in roles)) {
             error "samplesheet: role '${r.role}' of ${r.sample} is not one of ${roles}"

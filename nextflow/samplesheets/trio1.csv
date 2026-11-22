@@ -13,3 +13,6 @@ Daughter,child,bgi_r1,/home/trio_project/BGI_Data/Daughter_BGI/F23A480000314_HOM
 Daughter,child,bgi_r2,/home/trio_project/BGI_Data/Daughter_BGI/F23A480000314_HOMkproR/result/D_1BGI/clean_data/E150016531_L01_75_2.fq.gz,
 Father,father,bgi_bam,/home/trio_project/BGI_Data/Father_BGI/Father_BGI.bam,
 Mother,mother,bgi_bam,/home/trio_project/BGI_Data/Mother_BGI/Mother_BGI.bam,
+Daughter,child,md5,/home/trio_project/Illumina_Data/Daughter_Illumina/*/*_md5sum.txt,
+Daughter,child,md5,/home/trio_project/BGI_Data/Daughter_BGI/F23A480000314_HOMkproR/md5.txt,
+Father,father,md5,/home/trio_project/Illumina_Data/Father_Illumina/*/*_md5sum.txt,

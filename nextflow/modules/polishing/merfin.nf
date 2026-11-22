@@ -5,19 +5,21 @@ process MERFIN_POLISH {
     publishDir { "${params.outdir}/polishing/${sample_id}/merfin" }, mode: params.publish_dir_mode
 
     input:
-    tuple val(sample_id), val(hap), path(assembly), path(vcf), path(meryl_db)
+    tuple val(sample_id), val(hap), path(assembly), path(vcf), path(readmers), val(peak)
 
     output:
-    tuple val(sample_id), val(hap), path("${sample_id}_${hap}_merfin.polish.vcf"), emit: vcf
+    tuple val(sample_id), val(hap), path(assembly), path("${sample_id}_${hap}_merfin.polish.vcf"), emit: vcf
     path "versions.yml", emit: versions
 
     script:
+    // -polish keeps only variants whose k-mers are supported by the reads (k-mer DB of the child's Illumina
+    // reads); -peak = homozygous k-mer coverage of that DB (MERYL_HISTOGRAM)
     """
     merfin \\
         -polish \\
         -sequence ${assembly} \\
-        -seqmers ${meryl_db} \\
-        -readmers ${meryl_db} \\
+        -readmers ${readmers} \\
+        -peak ${peak} \\
         -vcf ${vcf} \\
         -output ${sample_id}_${hap}_merfin \\
         -threads ${task.cpus}

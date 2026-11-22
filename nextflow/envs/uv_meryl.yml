@@ -1,0 +1,8 @@
+name: uv_meryl
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - meryl=1.4.1
+  - python=3.12
+  - uv=0.13.8

@@ -1,0 +1,7 @@
+name: yak_triobin
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - yak=0.1
+  - seqkit=2.13.0

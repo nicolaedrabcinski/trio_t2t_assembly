@@ -20,7 +20,7 @@ include { ONT_ASSEMBLY     } from './workflows/ont_assembly'
 include { PACBIO_ASSEMBLY  } from './workflows/pacbio_assembly'
 include { COMBINED_ASSEMBLY } from './workflows/combined_assembly'
 include { TECH_COMPARISON  } from './workflows/comparison'
-include { samplesheetRows; rowPath } from './functions/samplesheet'
+include { CHECK_INPUTS     } from './workflows/check_inputs'
 
 workflow {
 
@@ -40,27 +40,16 @@ workflow {
     }
 
     // -------------------------------------------------------
-    // Shared input channels
-    // -------------------------------------------------------
-    def rows = samplesheetRows()
-    ch_long_reads = Channel.fromList(rows.findAll { r -> r.type in ['hifi', 'ont'] })
-        .map { r -> [r.sample, r.type, file(rowPath(r), checkIfExists: true)] }
-    // Illumina: stats per lane file (R1 and R2)
-    ch_illumina_files = Channel.fromList(rows.findAll { r -> r.type in ['illumina_r1', 'illumina_r2'] })
-        .flatMap { r -> files(rowPath(r), checkIfExists: true).sort().collect { f -> [r.sample, "illumina_${f.simpleName}", f] } }
-    ch_all_reads = ch_long_reads.mix(ch_illumina_files)
-
-    ch_ont_reads = ch_long_reads.filter { _s, dtype, _f -> dtype == 'ont' }.map { s, _dtype, f -> [s, f] }
-
-
-    // -------------------------------------------------------
     // Mode routing
     // -------------------------------------------------------
 
     def ch_versions = channel.empty()
 
+    // checksums of the delivered reads, in every mode (cached after the first run)
+    CHECK_INPUTS()
+
     if (params.mode == 'qc' || params.mode == 'all') {
-        QC(ch_all_reads, ch_ont_reads)
+        QC()
         ch_versions = ch_versions.mix(QC.out.versions)
     }
 

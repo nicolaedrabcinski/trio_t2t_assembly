@@ -1,0 +1,7 @@
+name: transanno
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - transanno=0.4.5
+  - minimap2=2.30

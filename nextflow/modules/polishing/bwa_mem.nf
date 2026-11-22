@@ -12,12 +12,14 @@ process BWA_MEM {
     path "versions.yml", emit: versions
 
     script:
+    // r1 / r2: all lanes of the sample (sorted so they pair up), streamed as one pair
     """
+    set -o pipefail
     bwa index ${assembly}
     bwa mem \\
         -t ${task.cpus} \\
-        ${assembly} ${r1} ${r2} \\
-    | samtools sort -@ ${task.cpus} -m 3G \\
+        ${assembly} <(cat ${r1}) <(cat ${r2}) \\
+    | samtools sort -@ 8 -m 2G \\
     > ${sample_id}_${hap}_short.bam
     samtools index ${sample_id}_${hap}_short.bam
 

@@ -1,0 +1,7 @@
+name: coreutils
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - coreutils=9.5
+  - gawk=5.1.0

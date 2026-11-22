@@ -1,0 +1,4 @@
+b8e43f335c0fb6954f32e9d0da7c12ad  child_L1_R1.fastq.gz
+b8e43f335c0fb6954f32e9d0da7c12ad  child_L1_R2.fastq.gz
+b8e43f335c0fb6954f32e9d0da7c12ad  child_L2_R1.fastq.gz
+b8e43f335c0fb6954f32e9d0da7c12ad  child_L2_R2.fastq.gz
