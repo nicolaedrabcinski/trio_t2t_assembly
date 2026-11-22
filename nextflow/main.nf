@@ -25,9 +25,10 @@ include { TECH_COMPARISON  } from './workflows/comparison'
 include { CHECK_INPUTS     } from './workflows/check_inputs'
 include { TEST_DATA        } from './workflows/test_data'
 include { FETCH_REFERENCES; CHECK_REFERENCES } from './workflows/references'
+include { notifyRunEnd     } from './functions/notify'
 
 workflow {
-
+    main:
     log.info """
 ╔══════════════════════════════════════════════════════╗
 ║         Trio T2T Diploid Assembly Pipeline           ║
@@ -99,5 +100,7 @@ workflow {
         .map { f -> f.text.trim() }
         .unique()
         .collectFile(name: 'software_versions.yml', storeDir: "${params.outdir}/pipeline_info", newLine: true, sort: true)
-}
 
+    onComplete:
+    notifyRunEnd()
+}
