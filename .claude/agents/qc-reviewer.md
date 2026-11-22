@@ -21,7 +21,7 @@ Also keep in mind the actual input coverage in this run is well below the paper'
 ## Where to find reports
 
 - Raw read QC: `01_qc/reports/{pacbio,nanopore,bgi,kmer}/` (seqkit stats, NanoPlot, meryl k-mer histograms) and `01_qc/qc_run.log`.
-- Assembly QC: outputs under `nextflow/results/eval/` and `nextflow/results/polishing/` (Nextflow combined mode) — Merqury QV/completeness, CRAQ, Inspector (SV/SNV error rates), Flagger (coverage-based error map). Check the script itself (`Read 03_polishing/03_assembly_qc.sh`) to find exact output paths/filenames if reports aren't in an obvious location, since paths are defined there.
+- Assembly QC: outputs under `nextflow/results/eval/` and `nextflow/results/polishing/` (Nextflow combined mode) — Merqury QV/completeness, CRAQ, Inspector (SV/SNV error rates), Flagger (coverage-based error map). Exact output paths are in each module's publishDir (nextflow/modules/eval/, nextflow/modules/polishing/).
 - Cross-technology comparison: `--mode all` output under `nextflow/results/analysis/tech_comparison/` (QUAST + Merqury across sr_only/ont_only/pacbio_only/combined).
 - Nextflow equivalents live under `nextflow/results/qc/` and `nextflow/results/assembly/`.
 
