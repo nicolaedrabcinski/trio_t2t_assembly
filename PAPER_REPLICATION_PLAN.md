@@ -28,7 +28,7 @@
 - Нет GPU → шаг 10 (HERRO) выпадает; пункты 11 и пересборки будут без корректированных UL-ридов.
 
 ## Порядок работ
-1. Дождаться Verkko, запустить `./run_combined.sh` (resume) — получить скаффолды + gapcloser.
+1. Прогон combined с `-resume` идёт с 22.11 (`nextflow run main.nf -params-file params/combined_daughter.yaml -resume -bg`): hifiasm на новом окружении, затем Verkko из сохранённой папки, скаффолды + gapcloser.
 2. Проверить шаги 3–4 на связке Verkko + hifiasm (реальные данные).
 3. Перенести бининг ридов (8) в Nextflow.
 4. Установить LJA, добавить пересборки (9).

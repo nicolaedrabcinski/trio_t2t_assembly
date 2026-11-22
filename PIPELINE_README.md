@@ -22,111 +22,52 @@ Sarashetti et al., bioRxiv 2025.07.12.664550
 > **⚠️ Внимание по покрытию:** Статья использовала 103x HiFi + 62x ONT duplex + 216x ultra-long ONT.
 > Текущее покрытие (31.8x HiFi, 17.5x ONT) может не дать T2T качества, но достаточно для черновой сборки.
 
-## Структура Pipeline
+## Структура
 
 ```
 trio_t2t/
-├── 00_setup/
-│   └── install_tools.sh               # Установка всех инструментов
-├── 01_qc/                             # QC reports and scripts
-│   ├── 01_quick_qc.sh
-│   ├── 02_complete_qc.sh
-│   └── reports/
-├── 02_assembly/
-│   ├── pacbio_only/                   # Сборки из PacBio HiFi (Daughter)
-│   │   ├── 01_hifiasm_hifi_only.sh    # Hifiasm: haploid + trio (без ONT)
-│   │   └── 02_verkko_hifi_only.sh     # Verkko: haploid + trio (без ONT)
-│   ├── ont_only/                      # Сборки из ONT (Daughter/Father/Mother)
-│   │   ├── 01_flye_ont.sh             # Flye: nano-hq для всех трёх образцов
-│   │   └── 02_verkko_ont.sh           # Verkko: ONT-only (trio для Daughter)
-│   ├── sr_only/                       # Сборки из коротких ридов (Illumina + BGI)
-│   │   ├── 01_spades.sh               # SPAdes: все три образца (~700 GB RAM)
-│   │   └── 02_megahit.sh              # MEGAHIT: все три образца (<100 GB RAM)
-│   └── combined/                      # T2T сборка HiFi + ONT (методология статьи)
-│       ├── 01_kmer_db.sh              # Meryl k-mer БД из Illumina родителей
-│       ├── 02_hifiasm_trio.sh         # Hifiasm v0.19.6 trio-сборка
-│       ├── 03_verkko_trio.sh          # Verkko v1.4.1 trio-сборка
-│       ├── 04_contig_selection.sh     # Выбор лучших контигов хромосомного масштаба
-│       ├── 05_scaffolding.sh          # Скаффолдинг по CHM13 (шаблонный метод)
-│       ├── 06_gap_filling.sh          # TGS-GapCloser v1.2.1 + ручное заполнение
-│       └── 07_telomere_patching.sh    # SPOA v4.1.4 патчинг теломер
-├── 03_polishing/
-│   ├── 01_read_binning.sh             # Winnowmap2 биннинг ридов по гаплотипам
-│   ├── 02_polishing.sh                # DeepVariant + Sniffles2 + merfin + bcftools
-│   └── 03_assembly_qc.sh             # Merqury + CRAQ + Inspector + Flagger
-├── 04_annotation/
-│   ├── 01_repeat_annotation.sh        # RepeatMasker + Hum-AS-HMMER + CDR
-│   └── 02_gene_annotation.sh          # liftOver + liftoff + Bambu RNA-seq
-└── 05_analysis/
-    ├── 01_sv_calling.sh               # Syri + svim-asm + Jasmine vs CHM13
-    ├── 02_methylation.sh              # pb-CpG-tools + modkit + DML/DMR
-    └── 03_tech_comparison.sh          # QUAST + Merqury сравнение всех технологий
+├── nextflow/                  # пайплайн; запускается только через Nextflow
+│   ├── main.nf                # --mode qc | sr_only | ont_only | pacbio_only | combined | all
+│   ├── workflows/             # workflow на каждый режим + comparison
+│   ├── modules/               # процессы: assembly, kmer, polishing, eval, sv, ...
+│   ├── bin/                   # скрипты, которые вызывают процессы (run_verkko.sh, scaffold_by_template.py, ...)
+│   ├── envs/                  # conda-окружения инструментов, см. envs/README.md
+│   ├── params/                # параметры прогонов (-params-file)
+│   └── nextflow.config
+├── 00_setup/install_tools.sh  # собирает окружения, ещё не переведённые на yml (t2t_qc, t2t_polish, ...)
+└── шаги, которых в Nextflow пока нет (bash):
+    ├── 01_qc/02_complete_qc.sh                       # FastQC
+    ├── 02_assembly/combined/07_telomere_patching.sh  # Tel_Sequences + SPOA
+    ├── 03_polishing/01_read_binning.sh               # бининг ридов по гаплотипам
+    ├── 03_polishing/02_polishing.sh                  # DeepVariant и полировка по статье
+    ├── 03_polishing/03_assembly_qc.sh                # CRAQ, Flagger
+    ├── 04_annotation/01_repeat_annotation.sh         # Hum-AS-HMMER
+    └── 04_annotation/02_gene_annotation.sh           # liftOver, Bambu
 ```
+
+Скрипт из последнего списка удаляется, когда его шаг перенесён в Nextflow (план: `PAPER_REPLICATION_PLAN.md`).
 
 ## Данные по технологиям
 
-| Технология | Образец | Инструменты | Скрипты |
+| Технология | Образец | Инструменты | Режим |
 |-----------|---------|-------------|---------|
-| PacBio HiFi-only | Daughter (31.8x) | Hifiasm, Verkko | `pacbio_only/` |
-| ONT-only | Daughter (17.5x), Father (11.9x), Mother (11.0x) | Flye, Verkko | `ont_only/` |
-| Short-reads only | Daughter, Father, Mother (Illumina + BGI) | SPAdes, MEGAHIT | `sr_only/` |
-| Combined HiFi+ONT | Daughter (31.8x + 17.5x) | Hifiasm+UL, Verkko | `combined/` |
+| PacBio HiFi-only | Daughter (31.8x) | Hifiasm, Verkko | `--mode pacbio_only` |
+| ONT-only | Daughter (17.5x), Father (11.9x), Mother (11.0x) | Flye, Verkko | `--mode ont_only` |
+| Short-reads only | Daughter, Father, Mother (Illumina + BGI) | SPAdes, MEGAHIT | `--mode sr_only` |
+| Combined HiFi+ONT | Daughter (31.8x + 17.5x) | Hifiasm+UL, Verkko | `--mode combined` |
+| Все + сравнение | — | все выше + QUAST/Merqury | `--mode all` |
 
-## Запуск (по порядку)
-
-### Вариант A: Только методология статьи (Combined T2T)
-
-```bash
-# 0. Установить инструменты
-bash trio_t2t/00_setup/install_tools.sh
-
-# 1. Run quality control (FastQC, BAM checks, and read statistics)
-bash trio_t2t/01_qc/02_complete_qc.sh
-# 2. Сборка Combined (HiFi + ONT)
-bash trio_t2t/02_assembly/combined/01_kmer_db.sh       # ~2-4 часа
-bash trio_t2t/02_assembly/combined/02_hifiasm_trio.sh  # ~12-24 часа
-bash trio_t2t/02_assembly/combined/03_verkko_trio.sh   # ~24-48 часов
-bash trio_t2t/02_assembly/combined/04_contig_selection.sh
-bash trio_t2t/02_assembly/combined/05_scaffolding.sh
-bash trio_t2t/02_assembly/combined/06_gap_filling.sh
-bash trio_t2t/02_assembly/combined/07_telomere_patching.sh
-
-# 3. Полировка
-bash trio_t2t/03_polishing/01_read_binning.sh
-bash trio_t2t/03_polishing/02_polishing.sh
-bash trio_t2t/03_polishing/03_assembly_qc.sh
-
-# 4. Аннотация
-bash trio_t2t/04_annotation/01_repeat_annotation.sh
-bash trio_t2t/04_annotation/02_gene_annotation.sh
-
-# 5. Анализ
-bash trio_t2t/05_analysis/01_sv_calling.sh
-bash trio_t2t/05_analysis/02_methylation.sh
-```
-
-### Вариант B: Все технологии + сравнение
+## Запуск
 
 ```bash
-# PacBio-only (Daughter)
-bash trio_t2t/02_assembly/pacbio_only/01_hifiasm_hifi_only.sh
-bash trio_t2t/02_assembly/pacbio_only/02_verkko_hifi_only.sh
-
-# ONT-only (Daughter, Father, Mother)
-bash trio_t2t/02_assembly/ont_only/01_flye_ont.sh
-bash trio_t2t/02_assembly/ont_only/02_verkko_ont.sh
-
-# Short-reads only (все три, выберите один)
-bash trio_t2t/02_assembly/sr_only/02_megahit.sh   # <100 GB RAM
-# bash trio_t2t/02_assembly/sr_only/01_spades.sh  # ~700 GB RAM
-
-# Combined T2T (все шаги выше)
-bash trio_t2t/02_assembly/combined/01_kmer_db.sh
-# ... (остальные combined шаги)
-
-# Сравнение всех сборок
-bash trio_t2t/05_analysis/03_tech_comparison.sh
+cd ~/trio_t2t/nextflow
+nextflow run main.nf -params-file params/combined_daughter.yaml -resume -bg
 ```
+
+- Параметры прогона лежат в `params/*.yaml` (в git). Другой режим: свой params-файл или `--mode <режим>`.
+- `-resume` продолжает последнюю сессию: готовые шаги берутся из кэша. Второй запуск в той же папке Nextflow сам не допустит.
+- conda должна быть в PATH: `conda init bash`, а в неинтерактивной ssh-сессии `source ~/tools/miniconda3/etc/profile.d/conda.sh`.
+- Следить: `tail -f .nextflow.log`, `nextflow log`; после завершения `results/pipeline_report.html`, `timeline.html`.
 
 ## Ключевые инструменты (версии из статьи)
 
