@@ -15,6 +15,8 @@ process HIFIASM {
 
     script:
     """
+    set -o pipefail
+
     hifiasm \\
         -o ${sample_id} \\
         -t ${task.cpus} \\
@@ -28,7 +30,7 @@ process HIFIASM {
     """
 }
 
-// Hifiasm trio-mode: PacBio HiFi + parental k-mers (no ONT ultra-long)
+// Hifiasm trio-mode: PacBio HiFi + parental yak k-mers (+ optional ONT --ul)
 process HIFIASM_TRIO {
     tag "$sample_id"
     label 'process_high'
@@ -39,14 +41,16 @@ process HIFIASM_TRIO {
     val hom_cov
 
     output:
-    tuple val(sample_id), path("${sample_id}.hap1.p_ctg.gfa"), emit: hap1_gfa
-    tuple val(sample_id), path("${sample_id}.hap2.p_ctg.gfa"), emit: hap2_gfa
+    tuple val(sample_id), path("${sample_id}.dip.hap1.p_ctg.gfa"), emit: hap1_gfa
+    tuple val(sample_id), path("${sample_id}.dip.hap2.p_ctg.gfa"), emit: hap2_gfa
     path "hifiasm_trio.log", emit: log
     path "versions.yml"    , emit: versions
 
     script:
     def ul_flag = ont_reads.name != 'NO_FILE' ? "--ul ${ont_reads}" : ""
     """
+    set -o pipefail
+
     hifiasm \\
         -o ${sample_id} \\
         -t ${task.cpus} \\

@@ -15,6 +15,8 @@ process SPADES {
     script:
     def lib2_flags = r1_lib2.name != 'NO_FILE' ? "--pe2-1 ${r1_lib2} --pe2-2 ${r2_lib2}" : ""
     """
+    set -o pipefail
+
     spades.py \\
         --pe1-1 ${r1_lib1} --pe1-2 ${r2_lib1} \\
         ${lib2_flags} \\

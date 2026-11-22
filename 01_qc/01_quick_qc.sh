@@ -7,7 +7,13 @@ conda activate t2t_qc
 
 WORKDIR=~/trio_t2t/01_qc
 OUTDIR=$WORKDIR/reports
-mkdir -p $OUTDIR/{pacbio,nanopore,bgi,kmer}
+SAMTOOLS=/usr/bin/samtools
+mkdir -p $OUTDIR/{pacbio,nanopore,illumina,bgi,kmer}
+
+if [[ ! -x "$SAMTOOLS" ]]; then
+    echo "ERROR: samtools executable not found: $SAMTOOLS" >&2
+    exit 1
+fi
 
 echo "=== Trio T2T - Quick QC ==="
 echo "Started: $(date)"
@@ -55,7 +61,7 @@ COV=$(awk "BEGIN {printf \"%.1f\", $BASES/3000000000}")
 echo "Coverage: ${COV}x (${BASES} bp)" | tee $OUTDIR/pacbio/coverage.txt
 
 # Read length N50
-N50=$(seqkit stats "$HiFi_FQ" 2>/dev/null | tail -1 | awk '{gsub(/,/,"",$9); print $9}')
+N50=$(seqkit stats -a -T "$HiFi_FQ" 2>/dev/null | awk -F '\t' 'NR==1 {for (i=1; i<=NF; i++) if ($i=="N50") col=i} NR==2 {gsub(/,/,"",$col); print $col}')
 echo "N50: ${N50} bp" | tee $OUTDIR/pacbio/n50.txt
 
 # ============================================
@@ -92,29 +98,43 @@ for sample in Daughter Father Mother; do
 done
 
 # ============================================
-# 3. BGI Short Reads
+# 3. Illumina QC
 # ============================================
 echo ""
-echo "[3/4] Processing BGI data..."
+echo "[3/5] Processing Illumina data..."
+
+mapfile -t ILLUMINA_READS < <(find "$HOME/Illumina_Data" -type f \( -name "*.fastq.gz" -o -name "*.fq.gz" \) | sort)
+if ((${#ILLUMINA_READS[@]})); then
+    fastqc --threads "${QC_THREADS:-20}" --outdir "$OUTDIR/illumina" "${ILLUMINA_READS[@]}"
+else
+    echo "WARNING: No Illumina FASTQ files found"
+fi
+
+# ============================================
+# 4. BGI Short Reads
+# ============================================
+echo ""
+echo "[4/5] Processing BGI data..."
 
 for sample in Daughter Father Mother; do
     BAM=$(find ~/BGI_Data/${sample}_BGI -name "*.bam" 2>/dev/null | head -1)
     
     if [[ -f "$BAM" ]]; then
         echo "  Processing ${sample} BGI..."
-        samtools flagstat "$BAM" > $OUTDIR/bgi/${sample}_flagstat.txt 2>/dev/null
-        
-        MAPPED=$(grep "mapped (" $OUTDIR/bgi/${sample}_flagstat.txt | head -1 | awk '{print $1}')
-        COV=$(awk "BEGIN {printf \"%.1f\", ($MAPPED * 150) / 3000000000}")
-        echo "    Coverage: ${COV}x" | tee $OUTDIR/bgi/${sample}_coverage.txt
+        "$SAMTOOLS" stats "$BAM" > "$OUTDIR/bgi/${sample}_stats.txt"
+        "$SAMTOOLS" flagstat "$BAM" > "$OUTDIR/bgi/${sample}_flagstat.txt"
+
+        MAPPED_BASES=$(awk -F '\t' '$1 == "SN" && $2 == "bases mapped (cigar):" {print $3; exit}' "$OUTDIR/bgi/${sample}_stats.txt")
+        COV=$(awk -v bases="$MAPPED_BASES" 'BEGIN {printf "%.1f", bases / 3000000000}')
+        echo "    Coverage: ${COV}x" | tee "$OUTDIR/bgi/${sample}_coverage.txt"
     fi
 done
 
 # ============================================
-# 4. K-mer Analysis
+# 5. K-mer Analysis
 # ============================================
 echo ""
-echo "[4/4] K-mer analysis (this may take time)..."
+echo "[5/5] K-mer analysis (this may take time)..."
 
 if [[ -f "$HiFi_FQ" ]]; then
     echo "Counting k-mers (k=21)..."

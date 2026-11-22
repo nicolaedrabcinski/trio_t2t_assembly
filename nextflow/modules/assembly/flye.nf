@@ -17,6 +17,8 @@ process FLYE {
     // Coverage-based subsampling only if >40x
     def asm_cov = coverage.toFloat() > 40 ? "--asm-coverage 40" : ""
     """
+    set -o pipefail
+
     flye \\
         --nano-hq ${ont_reads} \\
         --genome-size 3g \\

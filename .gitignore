@@ -3,3 +3,5 @@ nextflow/results/
 nextflow/.nextflow/
 *.log
 *.log.*
+*.meryl/
+*_fastqc.zip

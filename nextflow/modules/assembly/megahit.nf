@@ -15,6 +15,8 @@ process MEGAHIT {
     def r1_list = r1_files instanceof List ? r1_files.join(',') : r1_files
     def r2_list = r2_files instanceof List ? r2_files.join(',') : r2_files
     """
+    set -o pipefail
+
     megahit \\
         -1 ${r1_list} \\
         -2 ${r2_list} \\

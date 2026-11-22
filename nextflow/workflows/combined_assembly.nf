@@ -5,10 +5,14 @@ include { MERYL_DIFFERENCE as MERYL_DIFF_MAT       } from '../modules/kmer/meryl
 include { MERYL_DIFFERENCE as MERYL_DIFF_PAT_HPC   } from '../modules/kmer/meryl_ops'
 include { MERYL_DIFFERENCE as MERYL_DIFF_MAT_HPC   } from '../modules/kmer/meryl_ops'
 include { MERYL_UNION                              } from '../modules/kmer/meryl_ops'
+include { YAK_COUNT as YAK_COUNT_TRIO              } from '../modules/kmer/yak_count'
 include { HIFIASM_TRIO                             } from '../modules/assembly/hifiasm'
 include { VERKKO                                   } from '../modules/assembly/verkko'
 include { GFA_TO_FASTA                             } from '../modules/utils/gfa_to_fasta'
 include { TGS_GAPCLOSER                            } from '../modules/utils/tgs_gapcloser'
+include { EXTRACT_VERKKO_HAP                       } from '../modules/utils/extract_verkko_hap'
+include { MINIMAP2_ASM_TO_REF                      } from '../modules/utils/minimap2_asm_to_ref'
+include { SCAFFOLD_BY_TEMPLATE                     } from '../modules/utils/scaffold_by_template'
 include { SAMTOOLS_FAIDX                           } from '../modules/utils/samtools_faidx'
 include { SEQKIT_STATS as SEQKIT_STATS_RAW         } from '../modules/qc/seqkit_stats'
 include { SEQKIT_STATS as SEQKIT_STATS_FINAL       } from '../modules/qc/seqkit_stats'
@@ -73,21 +77,47 @@ workflow COMBINED_ASSEMBLY {
     ch_pat_kmers_hpc = MERYL_DIFF_PAT_HPC.out.meryl_db
     ch_mat_kmers_hpc = MERYL_DIFF_MAT_HPC.out.meryl_db
 
+    // Yak k-mer dumps → Hifiasm trio-binning (-1/-2 require "yak count" output,
+    // NOT meryl databases — hifiasm silently mis-parses meryl dirs and never
+    // emits hap1/hap2 contigs; see 2026-05-31 postmortem)
+    ch_yak_reads = Channel.from([
+        ['Father', file(params.father_ill_r1), file(params.father_ill_r2)],
+        ['Mother', file(params.mother_ill_r1), file(params.mother_ill_r2)],
+        ['Daughter', file(params.daughter_ill_r1), file(params.daughter_ill_r2)]
+    ])
+    YAK_COUNT_TRIO(ch_yak_reads)
+
+    ch_father_yak = YAK_COUNT_TRIO.out.yak_db.filter { it[0] == 'Father' }.map { it[1] }
+    ch_mother_yak = YAK_COUNT_TRIO.out.yak_db.filter { it[0] == 'Mother' }.map { it[1] }
+    ch_daughter_yak = YAK_COUNT_TRIO.out.yak_db
+        .filter { it[0] == 'Daughter' }
+        .map { sample_id, yak -> [sample_id, yak] }
+
     // ── Step 3a: Hifiasm trio ────────────────────────────────────────────────
-    ch_hifiasm_input = ch_pat_kmers
-        .combine(ch_mat_kmers)
+    ch_hifiasm_input = ch_father_yak
+        .combine(ch_mother_yak)
         .map { pat, mat ->
             ['Daughter',
              file(params.daughter_hifi),
              file(params.daughter_ont),
              pat, mat]
         }
-    HIFIASM_TRIO(ch_hifiasm_input, params.hifiasm_hom_cov)
+    // --hifiasm_trio_gfa <dir>: reuse existing Daughter.dip.hap{1,2}.p_ctg.gfa instead of re-running hifiasm
+    if (params.hifiasm_trio_gfa) {
+        ch_hap1_gfa = Channel.of(['Daughter', file("${params.hifiasm_trio_gfa}/Daughter.dip.hap1.p_ctg.gfa", checkIfExists: true)])
+        ch_hap2_gfa = Channel.of(['Daughter', file("${params.hifiasm_trio_gfa}/Daughter.dip.hap2.p_ctg.gfa", checkIfExists: true)])
+        ch_hifiasm_versions = Channel.empty()
+    } else {
+        HIFIASM_TRIO(ch_hifiasm_input, params.hifiasm_hom_cov)
+        ch_hap1_gfa = HIFIASM_TRIO.out.hap1_gfa
+        ch_hap2_gfa = HIFIASM_TRIO.out.hap2_gfa
+        ch_hifiasm_versions = HIFIASM_TRIO.out.versions
+    }
 
     // Convert haplotype GFAs to FASTA
     GFA_TO_FASTA(
-        HIFIASM_TRIO.out.hap1_gfa.map { s, gfa -> [s, 'hap1_paternal', gfa] }
-        .mix(HIFIASM_TRIO.out.hap2_gfa.map { s, gfa -> [s, 'hap2_maternal', gfa] })
+        ch_hap1_gfa.map { s, gfa -> [s, 'hap1_paternal', gfa] }
+        .mix(ch_hap2_gfa.map { s, gfa -> [s, 'hap2_maternal', gfa] })
     )
 
     // Quick stats on raw Hifiasm contigs
@@ -103,14 +133,15 @@ workflow COMBINED_ASSEMBLY {
         },
         'hifi'
     )
-    // NextPolish2: k-mer-based error correction using the aligned HiFi BAM
+    // NextPolish2 takes the HiFi BAM, assembly, and short-read yak k-mer database.
     NEXTPOLISH2(
         GFA_TO_FASTA.out.fasta
             .join(
                 WINNOWMAP2_POLISH.out.bam_bai.map { s, hap, rt, bam, bai -> [s, hap, bam, bai] },
                 by: [0, 1]
             )
-            .map { s, hap, fa, bam, bai -> [s, hap, fa, bam, bai] }
+            .join(ch_daughter_yak, by: 0)
+            .map { s, hap, fa, bam, bai, yak -> [s, hap, fa, bam, bai, yak] }
     )
 
     // ── Step 3b: Verkko trio ─────────────────────────────────────────────────
@@ -125,10 +156,30 @@ workflow COMBINED_ASSEMBLY {
         }
     VERKKO(ch_verkko_input)
 
-    // ── Step 4: Gap filling with ONT reads ───────────────────────────────────
-    // Input: polished Hifiasm contigs (not raw GFA_TO_FASTA output)
+    // ── Step 4: Contig selection + template-based scaffolding (CHM13) ────────
+    // Per haplotype, candidates from both assemblers (Verkko, polished Hifiasm) are aligned to
+    // CHM13; the best chromosome-scale contigs are selected (contiguity + telomeres) and
+    // scaffolded with N gaps. Verkko: haplotype1 = paternal (1st --hap-kmers set), haplotype2 = maternal.
+    ch_verkko_haps = VERKKO.out.assembly_dir.flatMap { s, mode, dir ->
+        [[s, 'hap1_paternal', dir], [s, 'hap2_maternal', dir]]
+    }
+    EXTRACT_VERKKO_HAP(ch_verkko_haps)
+
+    MINIMAP2_ASM_TO_REF(
+        EXTRACT_VERKKO_HAP.out.fasta
+            .mix(NEXTPOLISH2.out.assembly.map { s, hap, fa -> [s, hap, 'hifiasm', fa] })
+            .map { s, hap, asm, fa -> [s, hap, asm, fa, file(params.chm13_ref)] }
+    )
+    SCAFFOLD_BY_TEMPLATE(
+        MINIMAP2_ASM_TO_REF.out.paf
+            .map { s, hap, asm, fa, paf -> [[s, hap], asm, fa, paf] }
+            .groupTuple()
+            .map { k, asms, fas, pafs -> [k[0], k[1], asms, fas, pafs] }
+    )
+
+    // ── Step 5: Gap filling with ONT reads (only scaffolds that contain N) ───
     TGS_GAPCLOSER(
-        NEXTPOLISH2.out.assembly.map { s, hap, fa ->
+        SCAFFOLD_BY_TEMPLATE.out.assembly.map { s, hap, fa ->
             [s, hap, fa, file(params.daughter_ont)]
         }
     )
@@ -225,7 +276,8 @@ workflow COMBINED_ASSEMBLY {
     versions           = MERYL_COUNT.out.versions.mix(
                            MERYL_DIFF_PAT.out.versions,
                            MERYL_DIFF_MAT.out.versions,
-                           HIFIASM_TRIO.out.versions,
+                           YAK_COUNT_TRIO.out.versions,
+                           ch_hifiasm_versions,
                            VERKKO.out.versions,
                            GFA_TO_FASTA.out.versions,
                            WINNOWMAP2_POLISH.out.versions,
@@ -233,6 +285,7 @@ workflow COMBINED_ASSEMBLY {
                            TGS_GAPCLOSER.out.versions,
                            SEQKIT_STATS_RAW.out.versions,
                            SEQKIT_STATS_FINAL.out.versions,
+                           MINIMAP2_ASM_TO_REF.out.versions,
                            INSPECTOR.out.versions,
                            MERQURY.out.versions,
                            SYRI.out.versions,

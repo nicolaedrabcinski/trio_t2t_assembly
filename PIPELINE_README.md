@@ -28,8 +28,9 @@ Sarashetti et al., bioRxiv 2025.07.12.664550
 trio_t2t/
 ├── 00_setup/
 │   └── install_tools.sh               # Установка всех инструментов
-├── 01_qc/                             # ✅ QC выполнен
+├── 01_qc/                             # QC reports and scripts
 │   ├── 01_quick_qc.sh
+│   ├── 02_complete_qc.sh
 │   └── reports/
 ├── 02_assembly/
 │   ├── pacbio_only/                   # Сборки из PacBio HiFi (Daughter)
@@ -79,7 +80,8 @@ trio_t2t/
 # 0. Установить инструменты
 bash trio_t2t/00_setup/install_tools.sh
 
-# 1. QC уже выполнен
+# 1. Run quality control (FastQC, BAM checks, and read statistics)
+bash trio_t2t/01_qc/02_complete_qc.sh
 # 2. Сборка Combined (HiFi + ONT)
 bash trio_t2t/02_assembly/combined/01_kmer_db.sh       # ~2-4 часа
 bash trio_t2t/02_assembly/combined/02_hifiasm_trio.sh  # ~12-24 часа

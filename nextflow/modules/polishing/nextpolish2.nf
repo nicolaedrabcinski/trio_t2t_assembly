@@ -8,7 +8,7 @@ process NEXTPOLISH2 {
     publishDir { "${params.outdir}/polishing/${sample_id}/${hap}" }, mode: 'copy'
 
     input:
-    tuple val(sample_id), val(hap), path(assembly), path(bam), path(bai)
+    tuple val(sample_id), val(hap), path(assembly), path(bam), path(bai), path(yak)
 
     output:
     tuple val(sample_id), val(hap), path("${sample_id}_${hap}_polished.fa"), emit: assembly
@@ -18,8 +18,9 @@ process NEXTPOLISH2 {
     """
     nextPolish2 \\
         -t ${task.cpus} \\
-        -m ${bam} \\
+        ${bam} \\
         ${assembly} \\
+        ${yak} \\
         > ${sample_id}_${hap}_polished.fa
 
     cat <<-END_VERSIONS > versions.yml
