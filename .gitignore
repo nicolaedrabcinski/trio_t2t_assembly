@@ -5,3 +5,4 @@ nextflow/.nextflow/
 *.log.*
 *.meryl/
 *_fastqc.zip
+nextflow/.nextflow.pid

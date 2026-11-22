@@ -6,8 +6,8 @@ SESSION=f4d70afa-5e65-40b5-a9b5-63a7847ff228     # cache of all finished steps (
 NF=$HOME/tools/nextflow
 
 # 1. only one Nextflow / Verkko at a time (parallel runs caused OOM before)
-if pgrep -f "[n]extflow.*run|[s]nakemake verkko|[s]nakemake.sh" >/dev/null; then
-    echo "STOP: Nextflow or Verkko is still running:"; pgrep -fa "[n]extflow.*run|[s]nakemake" | cut -c1-120; exit 1
+if pgrep -f "[n]extflow[.]cli[.]Launcher|[s]nakemake.*verkko" >/dev/null; then
+    echo "STOP: Nextflow or Verkko is still running:"; pgrep -fa "[n]extflow[.]cli[.]Launcher|[s]nakemake.*verkko" | cut -c1-120; exit 1
 fi
 
 # 2. Verkko runs in a persistent dir (--verkko_dir) so its snakemake resumes instead of restarting.
