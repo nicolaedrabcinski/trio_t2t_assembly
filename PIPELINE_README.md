@@ -65,6 +65,9 @@ nextflow run main.nf -params-file params/trio1.yaml --mode combined -resume -bg
 - Ресурсы заданы по измеренным пикам каждого шага; мелкие шаги идут параллельно с крупными, при нехватке памяти шаг перезапускается с большей.
 - Результаты публикуются в `results/` жёсткими ссылками (`publish_dir_mode = 'link'`): места не занимают и переживают `nextflow clean`.
   Версии всех инструментов прогона: `results/pipeline_info/software_versions.yml`.
+- Итог сборки одной таблицей (T2T-статус по хромосомам, NG50, QV, switch/hamming error, compleasm, теломеры, Inspector, CRAQ, Flagger рядом с целевыми числами статьи): `results/summary/<образец>_assembly_summary.md`.
+- Референсы (CHM13, GRCh38, GENCODE v48) закреплены ссылкой и md5 в `nextflow.config`; скачать заново: `nextflow run main.nf --mode refs --outdir ~/refs`. В каждом прогоне md5 настроенных файлов сверяется, при расхождении прогон останавливается. Так же сверяются md5 входных ридов по спискам провайдеров (строки `md5` в таблице образцов).
+- На каждый push в GitHub Actions запускаются `nextflow lint` и stub-прогоны всех режимов (`.github/workflows/ci.yml`).
 - conda должна быть в PATH: `conda init bash`, а в неинтерактивной ssh-сессии `source ~/tools/miniconda3/etc/profile.d/conda.sh`.
 - Следить: `tail -f .nextflow.log`, `nextflow log`; после завершения `results/pipeline_report.html`, `timeline.html`.
 - После успешного прогона: `nextflow clean -f -but last`.
