@@ -10,7 +10,7 @@ process VERKKO {
 
     input:
     // optional inputs: pass [] when absent (no HiFi / no ONT / no trio k-mers)
-    tuple val(sample_id), val(mode), path(hifi_reads, arity: '0..*'), path(ont_reads, arity: '0..*'), path(pat_kmers, arity: '0..1'), path(mat_kmers, arity: '0..1')
+    tuple val(sample_id), val(mode), path(hifi_reads, arity: '0..*'), path(ont_reads, arity: '0..*'), path(pat_kmers, arity: '0..*'), path(mat_kmers, arity: '0..*')
 
     output:
     tuple val(sample_id), val(mode), path("asm/assembly*.fasta"), emit: fasta   // assembly.fasta (+ haplotype1/2 in trio mode)

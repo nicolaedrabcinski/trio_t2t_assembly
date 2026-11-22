@@ -7,7 +7,7 @@ process QUAST {
     input:
     val group_name
     path assemblies
-    path reference, arity: '0..1'   // [] when there is no reference
+    path reference, arity: '0..*'   // [] when there is no reference
 
     output:
     path "report.tsv"  , emit: report
