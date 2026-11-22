@@ -1,5 +1,8 @@
-// Reads of one sample/type that map to the test region (minimap2 against the region only).
-// Long reads: every mapped read. Illumina: all lanes as one pair, pairs with at least one mapped mate.
+// Reads of one sample/type that belong to the test region. Two stages, because a small reference alone
+// also attracts reads from paralogous copies elsewhere (repeats, subtelomeric duplications):
+//   1. fast candidate filter against the region only (>= 50% of the read aligned / proper pairs);
+//   2. candidates re-mapped to the whole genome; kept only if their primary alignment starts in the region.
+// Long reads: single FASTQ. Illumina: all lanes as one pair, pairs kept whole.
 process REGION_READS {
     tag "${sample}_${type}"
     label 'process_medium'
@@ -9,17 +12,25 @@ process REGION_READS {
     input:
     tuple val(sample), val(role), val(type), path(reads), path(reads2), val(coverage)
     path region
+    path genome
 
     output:
     tuple val(sample), val(role), val(type), path("${sample}_${type}*.fastq.gz"), val(coverage), emit: reads
     path "versions.yml", emit: versions
 
     script:
-    def preset = [hifi: 'map-hifi', ont: 'map-ont'][type] ?: 'sr'
+    def (chrom, span) = params.test_region_chm13.tokenize(':')
+    def (rstart, rend) = span.tokenize('-')
+    def keep = "awk -v c=${chrom} -v s=${rstart} -v e=${rend} '\$3 == c && \$4 >= s && \$4 <= e { print \$1 }' | sort -u"
     if (type in ['hifi', 'ont'])
         """
         set -o pipefail
-        minimap2 -t ${task.cpus} -ax ${preset} ${region} ${reads} | samtools fastq -F 0x904 - | gzip -1 > ${sample}_${type}.fastq.gz
+        P=${type == 'hifi' ? 'map-hifi' : 'map-ont'}
+        minimap2 -t ${task.cpus} -ax \$P ${region} ${reads} \\
+            | samtools view -u -F 0x904 -e '(qlen-sclen)/qlen >= 0.5' - | samtools fastq - > cand.fq
+        minimap2 -t ${task.cpus} -ax \$P ${genome} cand.fq | samtools view -F 0x904 - | ${keep} > keep.ids
+        seqkit grep -f keep.ids cand.fq -o ${sample}_${type}.fastq.gz
+        echo "candidates: \$(awk 'NR % 4 == 1' cand.fq | wc -l), kept: \$(wc -l < keep.ids)" >&2
 
         cat <<-END_VERSIONS > versions.yml
         "${task.process}":
@@ -30,7 +41,12 @@ process REGION_READS {
         """
         set -o pipefail
         minimap2 -t ${task.cpus} -ax sr ${region} <(cat ${reads}) <(cat ${reads2}) \\
-            | samtools fastq -F 0x900 -G 12 -1 ${sample}_${type}_R1.fastq.gz -2 ${sample}_${type}_R2.fastq.gz -0 /dev/null -s /dev/null -
+            | samtools view -u -f 2 -F 0x900 - \\
+            | samtools fastq -1 cand_R1.fq -2 cand_R2.fq -0 /dev/null -s /dev/null -
+        minimap2 -t ${task.cpus} -ax sr ${genome} cand_R1.fq cand_R2.fq | samtools view -F 0x904 - | ${keep} > keep.ids
+        seqkit grep -f keep.ids cand_R1.fq -o ${sample}_${type}_R1.fastq.gz
+        seqkit grep -f keep.ids cand_R2.fq -o ${sample}_${type}_R2.fastq.gz
+        echo "candidate pairs: \$(awk 'NR % 4 == 1' cand_R1.fq | wc -l), kept: \$(wc -l < keep.ids)" >&2
 
         cat <<-END_VERSIONS > versions.yml
         "${task.process}":
@@ -41,7 +57,7 @@ process REGION_READS {
     stub:
     def outs = type in ['hifi', 'ont'] ? "${sample}_${type}.fastq.gz" : "${sample}_${type}_R1.fastq.gz ${sample}_${type}_R2.fastq.gz"
     """
-    for f in ${outs}; do echo | gzip > \$f; done
+    for f in ${outs}; do echo | gzip > \\$f; done
     echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

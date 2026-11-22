@@ -18,7 +18,7 @@ workflow TEST_DATA {
             def r2 = rows.find { x -> x.sample == r.sample && x.type == 'illumina_r2' }
             [r.sample, r.role, 'illumina', files(rowPath(r), checkIfExists: true).sort(), files(rowPath(r2), checkIfExists: true).sort(), '']
         }
-    REGION_READS(ch_long.mix(ch_short), REGION_REFS.out.chm13)
+    REGION_READS(ch_long.mix(ch_short), REGION_REFS.out.chm13, file(params.chm13_ref, checkIfExists: true))
 
     // samplesheet of the extracted reads (paths relative to it)
     REGION_READS.out.reads
