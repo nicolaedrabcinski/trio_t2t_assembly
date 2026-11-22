@@ -5,3 +5,4 @@ channels:
 dependencies:
   - tgsgapcloser=1.2.1
   - python=3.12
+  - uv=0.13.8
