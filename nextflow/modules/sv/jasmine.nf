@@ -5,7 +5,7 @@ process JASMINE_MERGE {
     publishDir { "${params.outdir}/sv/${sample_id}/merged" }, mode: params.publish_dir_mode
 
     input:
-    tuple val(sample_id), path(vcfs)
+    tuple val(sample_id), path(vcfs, stageAs: 'vcf*/*')   // SyRI and SVIM-asm VCFs of both haplotypes share file names
 
     output:
     tuple val(sample_id), path("${sample_id}_merged_sv.vcf"), emit: vcf
