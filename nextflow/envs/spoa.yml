@@ -1,0 +1,7 @@
+# spoa (SPOA_CONSENSUS)
+name: spoa
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - spoa=4.1.5

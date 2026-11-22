@@ -1,0 +1,7 @@
+# hifiasm (HIFIASM, HIFIASM_TRIO). Env is created and owned by Nextflow: change versions here, never conda-install into it.
+name: hifiasm
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - hifiasm=0.25.0

@@ -1,9 +1,10 @@
 #!/bin/bash
 # Verkko 1.4.1 writes scripts with "#!/bin/sh" + "set -e -o pipefail" (3-alignTips.sm).
 # On Debian/Ubuntu /bin/sh is dash, which has no pipefail -> splitTipsONT/alignTipsONT fail.
-# Upstream bug; re-run this after (re)creating the t2t_assembly env. Idempotent.
+# Upstream bug, fixed in later Verkko releases. Run once after Nextflow builds the env from envs/verkko.yml:
+#   envs/patch_verkko.sh ~/tools/nf-conda-envs/env-<hash>  (path is printed by Nextflow: Creating env ... [cache ...])     Idempotent.
 set -euo pipefail
-ENV=${1:-$HOME/tools/miniconda3/envs/t2t_assembly}
+ENV=${1:?usage: patch_verkko.sh <verkko env prefix, e.g. ~/tools/nf-conda-envs/env-HASH>}
 SM="$ENV/lib/verkko/Snakefiles/3-alignTips.sm"
 [ -f "$SM" ] || { echo "not found: $SM" >&2; exit 1; }
 # shebang line immediately followed by a pipefail line -> bash

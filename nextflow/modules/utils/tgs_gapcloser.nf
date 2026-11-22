@@ -15,7 +15,7 @@ process TGS_GAPCLOSER {
     path "versions.yml"    , emit: versions
 
     script:
-    def tgs_bin = System.getenv("HOME") + "/tools/tgs-gapcloser/tgsgapcloser"
+    def tgs_bin = "tgsgapcloser"   // bioconda build from envs/tgsgapcloser.yml
     def prefix  = "${sample_id}_${hap}"
     """
     set -o pipefail

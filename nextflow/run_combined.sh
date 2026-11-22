@@ -20,5 +20,8 @@ echo "Verkko dir: $VERKKO_DIR"
 BK=$HOME/nf_cache_backup_$(date +%Y%m%d_%H%M)
 cp -a ".nextflow/cache/$SESSION" "$BK" && echo "cache backed up: $BK"
 
-# 4. run; same session id => finished steps are taken from cache
+# 4. Nextflow builds the per-tool envs (envs/*.yml) with conda, so conda must be on PATH
+source "$HOME/tools/miniconda3/etc/profile.d/conda.sh"
+
+# 5. run; same session id => finished steps are taken from cache
 exec "$NF" run main.nf --mode combined --threads 32 -resume "$SESSION" --verkko_dir "$VERKKO_DIR" -bg
