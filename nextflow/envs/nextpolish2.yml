@@ -1,0 +1,6 @@
+name: nextpolish2
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - nextpolish2=0.2.2

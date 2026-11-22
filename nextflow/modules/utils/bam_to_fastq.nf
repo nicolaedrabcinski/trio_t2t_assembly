@@ -1,7 +1,8 @@
 process BAM_TO_FASTQ {
     tag "$sample_id"
     label 'process_medium'
-    publishDir "${params.outdir}/utils/bam2fastq", mode: 'symlink'
+    conda "${projectDir}/envs/samtools.yml"
+    publishDir "${params.outdir}/utils/bam2fastq", mode: params.publish_dir_mode
 
     input:
     tuple val(sample_id), path(bam)

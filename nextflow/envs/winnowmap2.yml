@@ -1,0 +1,8 @@
+name: winnowmap2
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - winnowmap=2.03
+  - meryl=1.4.1
+  - samtools=1.23.1

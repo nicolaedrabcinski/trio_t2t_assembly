@@ -1,7 +1,8 @@
 process WINNOWMAP2 {
     tag "${sample_id}_${hap}_${read_type}"
     label 'process_high'
-    publishDir { "${params.outdir}/polishing/${sample_id}/${hap}" }, mode: 'copy'
+    conda "${projectDir}/envs/winnowmap2.yml"
+    publishDir { "${params.outdir}/polishing/${sample_id}/${hap}" }, mode: params.publish_dir_mode
 
     input:
     tuple val(sample_id), val(hap), path(assembly), path(reads)

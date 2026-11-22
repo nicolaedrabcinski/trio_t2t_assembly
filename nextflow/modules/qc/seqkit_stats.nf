@@ -1,7 +1,8 @@
 process SEQKIT_STATS {
     tag "$sample_id"
     label 'process_low'
-    publishDir "${params.outdir}/qc/seqkit", mode: 'copy'
+    conda "${projectDir}/envs/seqkit.yml"
+    publishDir "${params.outdir}/qc/seqkit", mode: params.publish_dir_mode
 
     input:
     tuple val(sample_id), val(data_type), path(reads)

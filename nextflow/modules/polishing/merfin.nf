@@ -1,7 +1,8 @@
 process MERFIN_POLISH {
     tag "$sample_id"
     label 'process_high'
-    publishDir { "${params.outdir}/polishing/${sample_id}/merfin" }, mode: 'copy'
+    conda "${projectDir}/envs/merfin.yml"
+    publishDir { "${params.outdir}/polishing/${sample_id}/merfin" }, mode: params.publish_dir_mode
 
     input:
     tuple val(sample_id), val(hap), path(assembly), path(vcf), path(meryl_db)

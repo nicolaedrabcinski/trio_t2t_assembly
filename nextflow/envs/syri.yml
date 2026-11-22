@@ -1,0 +1,8 @@
+name: syri
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - syri=1.7.1
+  - minimap2=2.31
+  - samtools=1.23.1

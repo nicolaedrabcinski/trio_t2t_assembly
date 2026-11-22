@@ -1,0 +1,8 @@
+name: svim_asm
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - svim-asm=1.0.3
+  - minimap2=2.31
+  - samtools=1.23.1

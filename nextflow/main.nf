@@ -41,21 +41,21 @@ workflow {
     // -------------------------------------------------------
     // Shared input channels
     // -------------------------------------------------------
-    ch_all_reads = Channel.from([
-        ['Daughter', 'hifi',        file(params.daughter_hifi)],
-        ['Daughter', 'ont',         file(params.daughter_ont)],
-        ['Father',   'ont',         file(params.father_ont)],
-        ['Mother',   'ont',         file(params.mother_ont)],
-        ['Daughter', 'illumina_r1', file(params.daughter_ill_r1)],
-        ['Father',   'illumina_r1', file(params.father_ill_r1)],
-        ['Mother',   'illumina_r1', file(params.mother_ill_r1)]
-    ]).filter { sample, dtype, f -> f.exists() }
+    ch_long_reads = Channel.of(
+        ['Daughter', 'hifi', file(params.daughter_hifi, checkIfExists: true)],
+        ['Daughter', 'ont',  file(params.daughter_ont,  checkIfExists: true)],
+        ['Father',   'ont',  file(params.father_ont,    checkIfExists: true)],
+        ['Mother',   'ont',  file(params.mother_ont,    checkIfExists: true)]
+    )
+    // Illumina: stats per lane file (R1 and R2)
+    ch_illumina_files = Channel.of('Daughter', 'Father', 'Mother').flatMap { s ->
+        def key = s.toLowerCase()
+        (files(params["${key}_ill_r1"], checkIfExists: true) + files(params["${key}_ill_r2"], checkIfExists: true))
+            .sort().collect { f -> [s, "illumina_${f.simpleName}", f] }
+    }
+    ch_all_reads = ch_long_reads.mix(ch_illumina_files)
 
-    ch_ont_reads = Channel.from([
-        ['Daughter', file(params.daughter_ont)],
-        ['Father',   file(params.father_ont)],
-        ['Mother',   file(params.mother_ont)]
-    ]).filter { sample, f -> f.exists() }
+    ch_ont_reads = ch_long_reads.filter { s, dtype, f -> dtype == 'ont' }.map { s, dtype, f -> [s, f] }
 
     no_file = file('NO_FILE')
 

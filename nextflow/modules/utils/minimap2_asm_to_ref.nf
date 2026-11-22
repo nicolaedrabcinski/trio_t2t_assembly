@@ -3,6 +3,7 @@
 process MINIMAP2_ASM_TO_REF {
     tag "${sample_id}_${hap}_${assembler}"
     label 'process_high'
+    conda "${projectDir}/envs/minimap2.yml"
 
     input:
     tuple val(sample_id), val(hap), val(assembler), path(contigs), path(ref)

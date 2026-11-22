@@ -4,7 +4,8 @@
 process TGS_GAPCLOSER {
     tag "$sample_id"
     label 'process_high'
-    publishDir { "${params.outdir}/assembly/${sample_id}/gap_filling" }, mode: 'copy'
+    conda "${projectDir}/envs/tgsgapcloser.yml"
+    publishDir { "${params.outdir}/assembly/${sample_id}/gap_filling" }, mode: params.publish_dir_mode
 
     input:
     tuple val(sample_id), val(hap), path(assembly), path(ont_reads)
@@ -15,11 +16,9 @@ process TGS_GAPCLOSER {
     path "versions.yml"    , emit: versions
 
     script:
-    def tgs_bin = "tgsgapcloser"   // bioconda build from envs/tgsgapcloser.yml
     def prefix  = "${sample_id}_${hap}"
     """
     set -o pipefail
-    export PATH="\$HOME/.local/bin:\$PATH"
 
     split_scaffolds.py split --fasta ${assembly} --groups ${params.gapcloser_groups} --prefix ${prefix}
 
@@ -36,7 +35,7 @@ process TGS_GAPCLOSER {
         mkdir -p \$d
         (
             cd \$d
-            ${tgs_bin} \\
+            tgsgapcloser \\
                 --scaff ../\$g \\
                 --reads \$reads \\
                 --output out \\

@@ -6,7 +6,7 @@
 
 | # | Шаг статьи | Что есть у нас | Статус |
 |---|---|---|---|
-| 1 | Verkko 1.4.1 trio (HiFi + ONT) | `VERKKO`, достраивается вручную (баг dash исправлен) | в работе |
+| 1 | Verkko 1.4.1 trio (HiFi + ONT) | `VERKKO` на Verkko 2.3.2 (в 1.4.1 баг `#!/bin/sh` + pipefail, лечился только ручным патчем пакета) | в работе |
 | 2 | Hifiasm trio | `HIFIASM_TRIO` + полировка NextPolish2 | готово |
 | 3 | Выбор хромосом из обеих сборок по контигуозности и теломерам | `bin/scaffold_by_template.py` (проверен на hifiasm) | готово, нужен тест с Verkko |
 | 4 | Скаффолдинг по CHM13 | то же | готово |
@@ -28,7 +28,7 @@
 - Нет GPU → шаг 10 (HERRO) выпадает; пункты 11 и пересборки будут без корректированных UL-ридов.
 
 ## Порядок работ
-1. Прогон combined с `-resume` идёт с 22.11 (`nextflow run main.nf -params-file params/combined_daughter.yaml -resume -bg`): hifiasm на новом окружении, затем Verkko из сохранённой папки, скаффолды + gapcloser.
+1. Полный прогон combined с 22.11 с нуля (`nextflow run main.nf -params-file params/combined_daughter.yaml -resume -bg`): все окружения из `envs/*.yml`, Illumina по дорожкам, Verkko 2.3.2 — получить скаффолды + gapcloser.
 2. Проверить шаги 3–4 на связке Verkko + hifiasm (реальные данные).
 3. Перенести бининг ридов (8) в Nextflow.
 4. Установить LJA, добавить пересборки (9).

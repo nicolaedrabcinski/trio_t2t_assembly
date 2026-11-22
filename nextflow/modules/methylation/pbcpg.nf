@@ -1,7 +1,8 @@
 process PBCPG {
     tag "${sample_id}_${hap}"
     label 'process_high'
-    publishDir { "${params.outdir}/methylation/${sample_id}/pb_cpg" }, mode: 'copy'
+    conda "${projectDir}/envs/pbcpg.yml"
+    publishDir { "${params.outdir}/methylation/${sample_id}/pb_cpg" }, mode: params.publish_dir_mode
 
     input:
     tuple val(sample_id), val(hap), path(bam), path(bai), path(assembly)

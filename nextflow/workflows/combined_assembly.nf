@@ -10,7 +10,6 @@ include { HIFIASM_TRIO                             } from '../modules/assembly/h
 include { VERKKO                                   } from '../modules/assembly/verkko'
 include { GFA_TO_FASTA                             } from '../modules/utils/gfa_to_fasta'
 include { TGS_GAPCLOSER                            } from '../modules/utils/tgs_gapcloser'
-include { EXTRACT_VERKKO_HAP                       } from '../modules/utils/extract_verkko_hap'
 include { MINIMAP2_ASM_TO_REF                      } from '../modules/utils/minimap2_asm_to_ref'
 include { SCAFFOLD_BY_TEMPLATE                     } from '../modules/utils/scaffold_by_template'
 include { SAMTOOLS_FAIDX                           } from '../modules/utils/samtools_faidx'
@@ -39,13 +38,16 @@ workflow COMBINED_ASSEMBLY {
 
     main:
 
+    // Illumina reads of a sample: R1 and R2 files of every lane (globs in params), sorted so lanes pair up
+    def illumina = { s ->
+        def key = s.toLowerCase()
+        [s, files(params["${key}_ill_r1"], checkIfExists: true).sort(),
+            files(params["${key}_ill_r2"], checkIfExists: true).sort()]
+    }
+
     // ── Step 1: k-mer databases from Illumina reads (k=21) ──────────────────
     // Non-HPC: for Hifiasm (-1/-2 requires non-HPC space, hifiasm 0.16+ does NOT apply HPC internally)
-    ch_kmer_samples = Channel.from([
-        ['Father',   file(params.father_ill_r1),   file(params.father_ill_r2)],
-        ['Mother',   file(params.mother_ill_r1),   file(params.mother_ill_r2)],
-        ['Daughter', file(params.daughter_ill_r1), file(params.daughter_ill_r2)]
-    ])
+    ch_kmer_samples = Channel.of('Father', 'Mother', 'Daughter').map(illumina)
     MERYL_COUNT(ch_kmer_samples, 21)
 
     ch_father_db   = MERYL_COUNT.out.meryl_db.filter { it[0] == 'Father'   }
@@ -53,10 +55,7 @@ workflow COMBINED_ASSEMBLY {
     ch_daughter_db = MERYL_COUNT.out.meryl_db.filter { it[0] == 'Daughter' }
 
     // HPC-compressed: for Verkko (--hap-kmers requires k-mers in homopolymer-compressed space)
-    ch_kmer_parents = Channel.from([
-        ['Father', file(params.father_ill_r1), file(params.father_ill_r2)],
-        ['Mother', file(params.mother_ill_r1), file(params.mother_ill_r2)]
-    ])
+    ch_kmer_parents = Channel.of('Father', 'Mother').map(illumina)
     MERYL_COUNT_HPC(ch_kmer_parents, 21)
 
     ch_father_hpc = MERYL_COUNT_HPC.out.meryl_db.filter { it[0] == 'Father' }
@@ -80,11 +79,7 @@ workflow COMBINED_ASSEMBLY {
     // Yak k-mer dumps → Hifiasm trio-binning (-1/-2 require "yak count" output,
     // NOT meryl databases — hifiasm silently mis-parses meryl dirs and never
     // emits hap1/hap2 contigs; see 2026-05-31 postmortem)
-    ch_yak_reads = Channel.from([
-        ['Father', file(params.father_ill_r1), file(params.father_ill_r2)],
-        ['Mother', file(params.mother_ill_r1), file(params.mother_ill_r2)],
-        ['Daughter', file(params.daughter_ill_r1), file(params.daughter_ill_r2)]
-    ])
+    ch_yak_reads = Channel.of('Father', 'Mother', 'Daughter').map(illumina)
     YAK_COUNT_TRIO(ch_yak_reads)
 
     ch_father_yak = YAK_COUNT_TRIO.out.yak_db.filter { it[0] == 'Father' }.map { it[1] }
@@ -102,17 +97,9 @@ workflow COMBINED_ASSEMBLY {
              file(params.daughter_ont),
              pat, mat]
         }
-    // --hifiasm_trio_gfa <dir>: reuse existing Daughter.dip.hap{1,2}.p_ctg.gfa instead of re-running hifiasm
-    if (params.hifiasm_trio_gfa) {
-        ch_hap1_gfa = Channel.of(['Daughter', file("${params.hifiasm_trio_gfa}/Daughter.dip.hap1.p_ctg.gfa", checkIfExists: true)])
-        ch_hap2_gfa = Channel.of(['Daughter', file("${params.hifiasm_trio_gfa}/Daughter.dip.hap2.p_ctg.gfa", checkIfExists: true)])
-        ch_hifiasm_versions = Channel.empty()
-    } else {
-        HIFIASM_TRIO(ch_hifiasm_input, params.hifiasm_hom_cov)
-        ch_hap1_gfa = HIFIASM_TRIO.out.hap1_gfa
-        ch_hap2_gfa = HIFIASM_TRIO.out.hap2_gfa
-        ch_hifiasm_versions = HIFIASM_TRIO.out.versions
-    }
+    HIFIASM_TRIO(ch_hifiasm_input, params.hifiasm_hom_cov)
+    ch_hap1_gfa = HIFIASM_TRIO.out.hap1_gfa
+    ch_hap2_gfa = HIFIASM_TRIO.out.hap2_gfa
 
     // Convert haplotype GFAs to FASTA
     GFA_TO_FASTA(
@@ -160,13 +147,15 @@ workflow COMBINED_ASSEMBLY {
     // Per haplotype, candidates from both assemblers (Verkko, polished Hifiasm) are aligned to
     // CHM13; the best chromosome-scale contigs are selected (contiguity + telomeres) and
     // scaffolded with N gaps. Verkko: haplotype1 = paternal (1st --hap-kmers set), haplotype2 = maternal.
-    ch_verkko_haps = VERKKO.out.assembly_dir.flatMap { s, mode, dir ->
-        [[s, 'hap1_paternal', dir], [s, 'hap2_maternal', dir]]
+    ch_verkko_haps = VERKKO.out.fasta.flatMap { s, mode, fas ->
+        def hap = { n ->
+            fas.find { it.name == "assembly.haplotype${n}.fasta" } ?: error("Verkko trio run has no assembly.haplotype${n}.fasta")
+        }
+        [[s, 'hap1_paternal', 'verkko', hap(1)], [s, 'hap2_maternal', 'verkko', hap(2)]]
     }
-    EXTRACT_VERKKO_HAP(ch_verkko_haps)
 
     MINIMAP2_ASM_TO_REF(
-        EXTRACT_VERKKO_HAP.out.fasta
+        ch_verkko_haps
             .mix(NEXTPOLISH2.out.assembly.map { s, hap, fa -> [s, hap, 'hifiasm', fa] })
             .map { s, hap, asm, fa -> [s, hap, asm, fa, file(params.chm13_ref)] }
     )
@@ -261,7 +250,7 @@ workflow COMBINED_ASSEMBLY {
     daughter_k21       = ch_daughter_db
     hifiasm_fasta      = GFA_TO_FASTA.out.fasta
     polished_fasta     = NEXTPOLISH2.out.assembly
-    verkko_dir         = VERKKO.out.assembly_dir
+    verkko_fasta       = VERKKO.out.fasta
     gapclosed_fasta    = TGS_GAPCLOSER.out.assembly
     assembly_fai       = SAMTOOLS_FAIDX.out.fasta_fai
     stats_raw          = SEQKIT_STATS_RAW.out.stats
@@ -277,7 +266,7 @@ workflow COMBINED_ASSEMBLY {
                            MERYL_DIFF_PAT.out.versions,
                            MERYL_DIFF_MAT.out.versions,
                            YAK_COUNT_TRIO.out.versions,
-                           ch_hifiasm_versions,
+                           HIFIASM_TRIO.out.versions,
                            VERKKO.out.versions,
                            GFA_TO_FASTA.out.versions,
                            WINNOWMAP2_POLISH.out.versions,

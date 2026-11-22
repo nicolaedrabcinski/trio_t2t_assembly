@@ -3,7 +3,8 @@
 process SCAFFOLD_BY_TEMPLATE {
     tag "${sample_id}_${hap}"
     label 'process_low'
-    publishDir { "${params.outdir}/assembly/${sample_id}/scaffolding/${hap}" }, mode: 'copy'
+    conda "${projectDir}/envs/python.yml"
+    publishDir { "${params.outdir}/assembly/${sample_id}/scaffolding/${hap}" }, mode: params.publish_dir_mode
 
     input:
     tuple val(sample_id), val(hap), val(assemblers), path(contigs), path(pafs)
@@ -18,7 +19,6 @@ process SCAFFOLD_BY_TEMPLATE {
     def cands = [assemblers, contigs, pafs].transpose().collect { a, f, p -> "--cand ${a}=${f}:${p}" }.join(' ')
     """
     set -o pipefail
-    export PATH="\$HOME/.local/bin:\$PATH"
 
     scaffold_by_template.py ${cands} \\
         --prefix ${sample_id}_${hap} \\

@@ -5,7 +5,8 @@
 process NEXTPOLISH2 {
     tag "${sample_id}_${hap}"
     label 'process_high'
-    publishDir { "${params.outdir}/polishing/${sample_id}/${hap}" }, mode: 'copy'
+    conda "${projectDir}/envs/nextpolish2.yml"
+    publishDir { "${params.outdir}/polishing/${sample_id}/${hap}" }, mode: params.publish_dir_mode
 
     input:
     tuple val(sample_id), val(hap), path(assembly), path(bam), path(bai), path(yak)

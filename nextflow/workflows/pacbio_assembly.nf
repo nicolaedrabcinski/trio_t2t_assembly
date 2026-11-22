@@ -37,7 +37,7 @@ workflow PACBIO_ASSEMBLY {
     emit:
     hifiasm_gfa    = HIFIASM.out.primary_gfa
     hifiasm_fasta  = GFA_TO_FASTA.out.fasta
-    verkko_dirs    = VERKKO.out.assembly_dir
+    verkko_fasta    = VERKKO.out.fasta
     stats          = SEQKIT_STATS.out.stats
     versions       = HIFIASM.out.versions.mix(VERKKO.out.versions, GFA_TO_FASTA.out.versions)
 }

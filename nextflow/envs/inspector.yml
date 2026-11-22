@@ -1,0 +1,6 @@
+name: inspector
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - inspector=1.3.1

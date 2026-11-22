@@ -30,11 +30,11 @@ trio_t2t/
 │   ├── main.nf                # --mode qc | sr_only | ont_only | pacbio_only | combined | all
 │   ├── workflows/             # workflow на каждый режим + comparison
 │   ├── modules/               # процессы: assembly, kmer, polishing, eval, sv, ...
-│   ├── bin/                   # скрипты, которые вызывают процессы (run_verkko.sh, scaffold_by_template.py, ...)
-│   ├── envs/                  # conda-окружения инструментов, см. envs/README.md
+│   ├── bin/                   # скрипты, которые вызывают процессы (scaffold_by_template.py, split_scaffolds.py)
+│   ├── envs/                  # закреплённое conda-окружение на каждый модуль, см. envs/README.md
 │   ├── params/                # параметры прогонов (-params-file)
 │   └── nextflow.config
-├── 00_setup/install_tools.sh  # собирает окружения, ещё не переведённые на yml (t2t_qc, t2t_polish, ...)
+├── 00_setup/install_tools.sh  # окружения только для bash-шагов ниже; пайплайн его не использует
 └── шаги, которых в Nextflow пока нет (bash):
     ├── 01_qc/02_complete_qc.sh                       # FastQC
     ├── 02_assembly/combined/07_telomere_patching.sh  # Tel_Sequences + SPOA
@@ -65,6 +65,8 @@ nextflow run main.nf -params-file params/combined_daughter.yaml -resume -bg
 ```
 
 - Параметры прогона лежат в `params/*.yaml` (в git). Другой режим: свой params-файл или `--mode <режим>`.
+- Входные данные берутся прямо из сырых папок (`~/PacBio_Data`, `~/Nanopore_Data`, `~/Illumina_Data`, `~/BGI_Data`), Illumina — все дорожки, без склеенных копий.
+- Результаты публикуются в `results/` жёсткими ссылками (`publish_dir_mode = 'link'`): места не занимают и переживают `nextflow clean`.
 - `-resume` продолжает последнюю сессию: готовые шаги берутся из кэша. Второй запуск в той же папке Nextflow сам не допустит.
 - conda должна быть в PATH: `conda init bash`, а в неинтерактивной ssh-сессии `source ~/tools/miniconda3/etc/profile.d/conda.sh`.
 - Следить: `tail -f .nextflow.log`, `nextflow log`; после завершения `results/pipeline_report.html`, `timeline.html`.
@@ -73,7 +75,7 @@ nextflow run main.nf -params-file params/combined_daughter.yaml -resume -bg
 
 | Инструмент | Версия | Назначение |
 |-----------|--------|-----------|
-| Verkko | v1.4.1 | Trio-сборка (граф-основанная) |
+| Verkko | v1.4.1 (у нас 2.3.2) | Trio-сборка (граф-основанная) |
 | Hifiasm | v0.19.6-r595 | Trio-сборка (haplotype-resolved) |
 | TGS-GapCloser | v1.2.1 | Заполнение гэпов |
 | SPOA | v4.1.4 | Консенсус для теломер |

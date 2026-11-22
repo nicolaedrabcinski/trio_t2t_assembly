@@ -1,7 +1,8 @@
 process INSPECTOR {
     tag "${sample_id}_${hap}"
     label 'process_high'
-    publishDir { "${params.outdir}/eval/${sample_id}/inspector" }, mode: 'copy'
+    conda "${projectDir}/envs/inspector.yml"
+    publishDir { "${params.outdir}/eval/${sample_id}/inspector" }, mode: params.publish_dir_mode
 
     input:
     tuple val(sample_id), val(hap), path(assembly), path(reads)

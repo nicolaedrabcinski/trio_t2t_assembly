@@ -1,7 +1,8 @@
 process BCFTOOLS_POLISH {
     tag "$sample_id"
     label 'process_medium'
-    publishDir { "${params.outdir}/polishing/${sample_id}/polished" }, mode: 'copy'
+    conda "${projectDir}/envs/bcftools.yml"
+    publishDir { "${params.outdir}/polishing/${sample_id}/polished" }, mode: params.publish_dir_mode
 
     input:
     tuple val(sample_id), val(hap), path(assembly), path(vcf)

@@ -1,0 +1,6 @@
+name: jasmine
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - jasminesv=1.1.5

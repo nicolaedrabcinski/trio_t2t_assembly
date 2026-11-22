@@ -1,7 +1,8 @@
 process QUAST {
     tag "$group_name"
     label 'process_medium'
-    publishDir { "${params.outdir}/analysis/tech_comparison/quast/${group_name}" }, mode: 'copy'
+    conda "${projectDir}/envs/quast.yml"
+    publishDir { "${params.outdir}/analysis/tech_comparison/quast/${group_name}" }, mode: params.publish_dir_mode
 
     input:
     val group_name

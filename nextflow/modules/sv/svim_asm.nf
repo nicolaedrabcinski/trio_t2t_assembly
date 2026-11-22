@@ -1,7 +1,8 @@
 process SVIM_ASM {
     tag "${sample_id}_${hap}"
     label 'process_medium'
-    publishDir { "${params.outdir}/sv/${sample_id}/svim_asm" }, mode: 'copy'
+    conda "${projectDir}/envs/svim_asm.yml"
+    publishDir { "${params.outdir}/sv/${sample_id}/svim_asm" }, mode: params.publish_dir_mode
 
     input:
     tuple val(sample_id), val(hap), path(assembly), path(ref)

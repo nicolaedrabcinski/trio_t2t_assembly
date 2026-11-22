@@ -1,7 +1,8 @@
 process GFA_TO_FASTA {
     tag "$sample_id"
     label 'process_low'
-    publishDir { "${params.outdir}/assembly/${sample_id}" }, mode: 'copy'
+    conda "${projectDir}/envs/gawk.yml"
+    publishDir { "${params.outdir}/assembly/${sample_id}" }, mode: params.publish_dir_mode
 
     input:
     tuple val(sample_id), val(hap), path(gfa)

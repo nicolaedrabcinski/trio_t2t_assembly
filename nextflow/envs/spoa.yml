@@ -1,4 +1,3 @@
-# spoa (SPOA_CONSENSUS)
 name: spoa
 channels:
   - conda-forge

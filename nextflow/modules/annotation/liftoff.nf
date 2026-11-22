@@ -1,7 +1,8 @@
 process LIFTOFF {
     tag "${sample_id}_${hap}"
     label 'process_high'
-    publishDir { "${params.outdir}/annotation/${sample_id}/liftoff" }, mode: 'copy'
+    conda "${projectDir}/envs/liftoff.yml"
+    publishDir { "${params.outdir}/annotation/${sample_id}/liftoff" }, mode: params.publish_dir_mode
 
     input:
     tuple val(sample_id), val(hap), path(assembly)

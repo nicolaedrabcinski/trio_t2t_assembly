@@ -1,7 +1,8 @@
 process SEQTK_SAMPLE {
     tag "${sample_id} ${fraction}"
     label 'process_medium'
-    publishDir { "${params.outdir}/utils/subsampled/${sample_id}" }, mode: 'symlink'
+    conda "${projectDir}/envs/seqtk.yml"
+    publishDir { "${params.outdir}/utils/subsampled/${sample_id}" }, mode: params.publish_dir_mode
 
     input:
     tuple val(sample_id), path(r1), path(r2), val(fraction)
@@ -12,8 +13,8 @@ process SEQTK_SAMPLE {
 
     script:
     """
-    seqtk sample -s 42 ${r1} ${fraction} | gzip -1 > ${sample_id}_sub_R1.fastq.gz
-    seqtk sample -s 42 ${r2} ${fraction} | gzip -1 > ${sample_id}_sub_R2.fastq.gz
+    cat ${r1} | seqtk sample -s 42 - ${fraction} | gzip -1 > ${sample_id}_sub_R1.fastq.gz
+    cat ${r2} | seqtk sample -s 42 - ${fraction} | gzip -1 > ${sample_id}_sub_R2.fastq.gz
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":

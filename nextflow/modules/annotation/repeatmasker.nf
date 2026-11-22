@@ -1,7 +1,8 @@
 process REPEATMASKER {
     tag "${sample_id}_${hap}"
     label 'process_very_high'
-    publishDir { "${params.outdir}/annotation/${sample_id}/repeatmasker" }, mode: 'copy'
+    conda "${projectDir}/envs/repeatmasker.yml"
+    publishDir { "${params.outdir}/annotation/${sample_id}/repeatmasker" }, mode: params.publish_dir_mode
 
     input:
     tuple val(sample_id), val(hap), path(assembly)

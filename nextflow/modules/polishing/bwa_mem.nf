@@ -1,7 +1,8 @@
 process BWA_MEM {
     tag "$sample_id"
     label 'process_high'
-    publishDir { "${params.outdir}/polishing/${sample_id}/bwa" }, mode: 'symlink'
+    conda "${projectDir}/envs/bwa_mem.yml"
+    publishDir { "${params.outdir}/polishing/${sample_id}/bwa" }, mode: params.publish_dir_mode
 
     input:
     tuple val(sample_id), val(hap), path(assembly), path(r1), path(r2)

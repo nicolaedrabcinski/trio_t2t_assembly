@@ -25,9 +25,9 @@ workflow SR_ASSEMBLY {
 
     // ── Шаг 2: субсэмплинг Illumina до нужной фракции ──
     ch_ill_to_sample = Channel.from([
-        ['Daughter', file(params.daughter_ill_r1), file(params.daughter_ill_r2), 0.129],
-        ['Father',   file(params.father_ill_r1),   file(params.father_ill_r2),   0.212],
-        ['Mother',   file(params.mother_ill_r1),   file(params.mother_ill_r2),   0.250],
+        ['Daughter', files(params.daughter_ill_r1, checkIfExists: true).sort(), files(params.daughter_ill_r2, checkIfExists: true).sort(), 0.129],
+        ['Father',   files(params.father_ill_r1,   checkIfExists: true).sort(), files(params.father_ill_r2,   checkIfExists: true).sort(), 0.212],
+        ['Mother',   files(params.mother_ill_r1,   checkIfExists: true).sort(), files(params.mother_ill_r2,   checkIfExists: true).sort(), 0.250],
     ])
     SEQTK_SAMPLE(ch_ill_to_sample)
 

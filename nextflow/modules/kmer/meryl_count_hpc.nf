@@ -2,7 +2,8 @@
 process MERYL_COUNT_HPC {
     tag "$sample_id"
     label 'process_high'
-    publishDir "${params.outdir}/kmer", mode: 'copy'
+    conda "${projectDir}/envs/meryl.yml"
+    publishDir "${params.outdir}/kmer", mode: params.publish_dir_mode
 
     input:
     tuple val(sample_id), path(reads_r1), path(reads_r2)

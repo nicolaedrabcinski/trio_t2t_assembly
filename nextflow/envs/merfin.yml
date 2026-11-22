@@ -1,0 +1,6 @@
+name: merfin
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - merfin=1.1

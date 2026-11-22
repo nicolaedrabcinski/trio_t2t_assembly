@@ -1,7 +1,8 @@
 process MERQURY {
     tag "${sample_id}_k${kmer_size}"
     label 'process_high'
-    publishDir { "${params.outdir}/qc/merqury/${sample_id}_k${kmer_size}" }, mode: 'copy'
+    conda "${projectDir}/envs/merqury.yml"
+    publishDir { "${params.outdir}/qc/merqury/${sample_id}_k${kmer_size}" }, mode: params.publish_dir_mode
 
     input:
     tuple val(sample_id), path(hybrid_meryl)

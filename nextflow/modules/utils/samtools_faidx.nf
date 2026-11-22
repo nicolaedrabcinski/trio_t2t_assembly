@@ -1,7 +1,8 @@
 process SAMTOOLS_FAIDX {
     tag "$sample_id"
     label 'process_low'
-    publishDir { "${params.outdir}/assembly/${sample_id}" }, mode: 'copy', saveAs: { f -> f.endsWith('.fai') ? f : null }
+    conda "${projectDir}/envs/samtools.yml"
+    publishDir { "${params.outdir}/assembly/${sample_id}" }, mode: params.publish_dir_mode, saveAs: { f -> f.endsWith('.fai') ? f : null }
 
     input:
     tuple val(sample_id), val(hap), path(fasta)

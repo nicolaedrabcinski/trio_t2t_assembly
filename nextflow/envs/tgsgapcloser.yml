@@ -1,7 +1,7 @@
-# TGS-GapCloser (TGS_GAPCLOSER), bioconda build instead of the manual ~/tools/tgs-gapcloser install
 name: tgsgapcloser
 channels:
   - conda-forge
   - bioconda
 dependencies:
   - tgsgapcloser=1.2.1
+  - python=3.12

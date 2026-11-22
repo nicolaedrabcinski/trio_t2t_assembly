@@ -1,8 +1,4 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.10"
-# dependencies = []
-# ///
+#!/usr/bin/env python3
 """Select chromosome-scale contigs from several assemblers and scaffold them on a template (CHM13).
 
 Per haplotype, per template chromosome:

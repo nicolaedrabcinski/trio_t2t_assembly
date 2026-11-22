@@ -2,7 +2,8 @@
 process HIFIASM {
     tag "$sample_id"
     label 'process_high'
-    publishDir { "${params.outdir}/assembly/pacbio_only/${sample_id}/hifiasm" }, mode: 'copy'
+    conda "${projectDir}/envs/hifiasm.yml"
+    publishDir { "${params.outdir}/assembly/pacbio_only/${sample_id}/hifiasm" }, mode: params.publish_dir_mode
 
     input:
     tuple val(sample_id), path(hifi_reads)
@@ -34,7 +35,8 @@ process HIFIASM {
 process HIFIASM_TRIO {
     tag "$sample_id"
     label 'process_high'
-    publishDir { "${params.outdir}/assembly/combined/${sample_id}/hifiasm_trio" }, mode: 'copy'
+    conda "${projectDir}/envs/hifiasm.yml"
+    publishDir { "${params.outdir}/assembly/combined/${sample_id}/hifiasm_trio" }, mode: params.publish_dir_mode
 
     input:
     tuple val(sample_id), path(hifi_reads), path(ont_reads), path(pat_kmers), path(mat_kmers)

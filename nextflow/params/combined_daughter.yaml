@@ -1,7 +1,4 @@
-# Combined T2T assembly of Daughter (HiFi + ONT + parental k-mers), launched with:
+# Combined T2T assembly of Daughter (HiFi + ONT + parental k-mers):
 #   nextflow run main.nf -params-file params/combined_daughter.yaml -resume -bg
 mode: combined
 threads: 32
-# Persistent Verkko run dir, so Verkko's snakemake resumes instead of restarting.
-# Currently inside work/ (nextflow clean would delete it); move to results/verkko_run/ once Verkko has finished.
-verkko_dir: /home/trio_project/trio_t2t/nextflow/work/75/96396b1d9d6aab2754e222136872a2/assembly

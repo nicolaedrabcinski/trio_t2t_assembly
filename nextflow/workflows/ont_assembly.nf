@@ -44,7 +44,7 @@ workflow ONT_ASSEMBLY {
 
     emit:
     flye_assemblies  = FLYE.out.assembly
-    verkko_dirs      = VERKKO.out.assembly_dir
+    verkko_fasta      = VERKKO.out.fasta
     stats            = SEQKIT_STATS.out.stats
     versions         = FLYE.out.versions.mix(VERKKO.out.versions, SEQKIT_STATS.out.versions)
 }

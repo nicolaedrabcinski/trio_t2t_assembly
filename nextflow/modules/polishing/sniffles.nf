@@ -1,7 +1,8 @@
 process SNIFFLES {
     tag "$sample_id"
     label 'process_medium'
-    publishDir { "${params.outdir}/polishing/${sample_id}/sniffles" }, mode: 'copy'
+    conda "${projectDir}/envs/sniffles.yml"
+    publishDir { "${params.outdir}/polishing/${sample_id}/sniffles" }, mode: params.publish_dir_mode
 
     input:
     tuple val(sample_id), val(hap), path(bam), path(bai)

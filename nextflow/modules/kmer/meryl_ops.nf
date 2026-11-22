@@ -2,7 +2,8 @@
 process MERYL_DIFFERENCE {
     tag "${label_a}_minus_${label_b}"
     label 'process_high'
-    publishDir "${params.outdir}/kmer", mode: 'copy'
+    conda "${projectDir}/envs/meryl.yml"
+    publishDir "${params.outdir}/kmer", mode: params.publish_dir_mode
 
     input:
     tuple val(label_a), path(meryl_a)
@@ -30,7 +31,8 @@ process MERYL_DIFFERENCE {
 process MERYL_UNION {
     tag "$out_name"
     label 'process_medium'
-    publishDir "${params.outdir}/kmer", mode: 'copy'
+    conda "${projectDir}/envs/meryl.yml"
+    publishDir "${params.outdir}/kmer", mode: params.publish_dir_mode
 
     input:
     path meryl_dbs

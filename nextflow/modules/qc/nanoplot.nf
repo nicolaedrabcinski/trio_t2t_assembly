@@ -1,7 +1,8 @@
 process NANOPLOT {
     tag "$sample_id"
     label 'process_medium'
-    publishDir { "${params.outdir}/qc/nanoplot/${sample_id}" }, mode: 'copy'
+    conda "${projectDir}/envs/nanoplot.yml"
+    publishDir { "${params.outdir}/qc/nanoplot/${sample_id}" }, mode: params.publish_dir_mode
 
     input:
     tuple val(sample_id), path(ont_reads)

@@ -1,7 +1,8 @@
 process MEGAHIT {
     tag "$sample_id"
     label 'process_medium'
-    publishDir { "${params.outdir}/assembly/sr_only/${sample_id}/megahit" }, mode: 'copy'
+    conda "${projectDir}/envs/megahit.yml"
+    publishDir { "${params.outdir}/assembly/sr_only/${sample_id}/megahit" }, mode: params.publish_dir_mode
 
     input:
     tuple val(sample_id), path(r1_files), path(r2_files)

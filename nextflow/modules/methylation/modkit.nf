@@ -1,7 +1,8 @@
 process MODKIT {
     tag "${sample_id}_${hap}"
     label 'process_high'
-    publishDir { "${params.outdir}/methylation/${sample_id}/modkit" }, mode: 'copy'
+    conda "${projectDir}/envs/modkit.yml"
+    publishDir { "${params.outdir}/methylation/${sample_id}/modkit" }, mode: params.publish_dir_mode
 
     input:
     tuple val(sample_id), val(hap), path(bam), path(bai), path(assembly)

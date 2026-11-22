@@ -1,7 +1,8 @@
 process SPADES {
     tag "$sample_id"
     label 'process_very_high'
-    publishDir { "${params.outdir}/assembly/sr_only/${sample_id}/spades" }, mode: 'copy'
+    conda "${projectDir}/envs/spades.yml"
+    publishDir { "${params.outdir}/assembly/sr_only/${sample_id}/spades" }, mode: params.publish_dir_mode
 
     input:
     tuple val(sample_id), path(r1_lib1), path(r2_lib1), path(r1_lib2), path(r2_lib2)

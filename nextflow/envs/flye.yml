@@ -1,4 +1,3 @@
-# Flye (FLYE)
 name: flye
 channels:
   - conda-forge

@@ -1,7 +1,8 @@
 process FLYE {
     tag "$sample_id"
     label 'process_high'
-    publishDir { "${params.outdir}/assembly/ont_only/${sample_id}/flye" }, mode: 'copy'
+    conda "${projectDir}/envs/flye.yml"
+    publishDir { "${params.outdir}/assembly/ont_only/${sample_id}/flye" }, mode: params.publish_dir_mode
 
     input:
     tuple val(sample_id), path(ont_reads), val(coverage)
