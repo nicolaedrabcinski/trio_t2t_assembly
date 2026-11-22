@@ -1,5 +1,5 @@
 // liftOver of the GENCODE annotation from GRCh38 to the assembly through a whole-genome chain
-// (minimap2 asm5 --cs -> transanno minimap2-to-chain -> transanno liftgene). Complements Liftoff, which
+// (minimap2 asm5 --cs -> transanno minimap2chain -> transanno liftgene). Complements Liftoff, which
 // re-aligns gene sequences instead of following the chain.
 process LIFTOVER {
     tag "${sample_id}_${hap}"
@@ -22,7 +22,7 @@ process LIFTOVER {
     set -o pipefail
     # minimap2 <new assembly> <old reference>: chain from GRCh38 coordinates to the assembly
     minimap2 -t ${task.cpus} -cx asm5 --cs ${assembly} ${ref} > grch38_vs_asm.paf
-    transanno minimap2-to-chain grch38_vs_asm.paf --output ${sample_id}_${hap}_GRCh38_to_asm.chain
+    transanno minimap2chain grch38_vs_asm.paf --output ${sample_id}_${hap}_GRCh38_to_asm.chain
     transanno liftgene ${gtf} --chain ${sample_id}_${hap}_GRCh38_to_asm.chain \\
         --output ${sample_id}_${hap}_liftover.gtf.gz --failed ${sample_id}_${hap}_liftover_failed.gtf.gz
 
