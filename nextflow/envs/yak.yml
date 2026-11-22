@@ -4,3 +4,4 @@ channels:
   - bioconda
 dependencies:
   - yak=0.1
+  - pigz=2.8

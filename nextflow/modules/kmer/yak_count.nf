@@ -1,6 +1,7 @@
 // Yak k-mer dump — required by Hifiasm's -1/-2 trio-binning flags.
 // Inputs: all FASTQ files of the sample (R1 and R2 of every lane). With -b37 yak reads its input twice
 // (Bloom-filter pass, then counting), so the same stream is given twice, as in the hifiasm docs.
+// pigz decompresses in parallel: gzip parsing in yak's single reader thread was the bottleneck (~11 of 16 cores busy).
 // NOT compatible with meryl databases: hifiasm parses these as "yak count" output only.
 process YAK_COUNT {
     tag "$sample_id"
@@ -20,7 +21,7 @@ process YAK_COUNT {
     set -o pipefail
 
     yak count -k31 -b37 -t ${task.cpus} -o ${sample_id}.yak \\
-        <(cat ${reads_r1} ${reads_r2}) <(cat ${reads_r1} ${reads_r2})
+        <(pigz -dc -p 4 ${reads_r1} ${reads_r2}) <(pigz -dc -p 4 ${reads_r1} ${reads_r2})
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
