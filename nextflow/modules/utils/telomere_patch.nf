@@ -12,7 +12,7 @@ process TELOMERE_PATCH {
 
     output:
     tuple val(sample_id), val(hap), path("${sample_id}_${hap}_telpatched.fa"), emit: assembly
-    path "${sample_id}_${hap}_telomeres.tsv"                                 , emit: report
+    tuple val(sample_id), val(hap), path("${sample_id}_${hap}_telomeres.tsv"), emit: report
     path "versions.yml"                                                      , emit: versions
 
     script:

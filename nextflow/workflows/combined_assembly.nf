@@ -44,6 +44,10 @@ include { ALIGN_DIPLOID                            } from '../modules/eval/align
 include { FLAGGER                                  } from '../modules/eval/flagger'
 include { HUMAS_HMMER                              } from '../modules/annotation/humas_hmmer'
 include { LIFTOVER                                 } from '../modules/annotation/liftover'
+include { T2T_STATUS                               } from '../modules/eval/t2t_status'
+include { YAK_TRIOEVAL                             } from '../modules/eval/yak_trioeval'
+include { COMPLEASM_DB; COMPLEASM                  } from '../modules/eval/compleasm'
+include { SUMMARY_REPORT                           } from '../modules/eval/summary_report'
 
 workflow COMBINED_ASSEMBLY {
     // Full T2T haplotype-resolved assembly: HiFi + ONT ultra-long + trio k-mers
@@ -249,6 +253,9 @@ workflow COMBINED_ASSEMBLY {
         humas:      [s, hap, fa]
         liftover:   [s, hap, fa]
         diploid:    [s, hap, fa]
+        t2t:        [s, hap, fa]
+        trioeval:   [s, hap, fa]
+        compleasm:  [s, hap, fa]
     }.set { ch_asm }
 
     // ── Step 5: Assembly statistics ──────────────────────────────────────────
@@ -323,6 +330,26 @@ workflow COMBINED_ASSEMBLY {
     )
     FLAGGER(ALIGN_DIPLOID.out.bam)
 
+    // ── Step 13: T2T status, phasing accuracy, gene completeness ─────────────
+    T2T_STATUS(ch_asm.t2t, file(params.chm13_ref, checkIfExists: true))
+    YAK_TRIOEVAL(ch_asm.trioeval.combine(ch_parent_yaks))
+    COMPLEASM_DB(params.compleasm_lineage)
+    COMPLEASM(ch_asm.compleasm, COMPLEASM_DB.out.db)
+
+    // ── Step 14: one summary of every metric per haplotype, next to the paper's targets ──
+    ch_report = T2T_STATUS.out.status.flatMap { s, h, st, sm -> [[s, ['t2t_status', h], st], [s, ['t2t_summary', h], sm]] }
+        .mix(YAK_TRIOEVAL.out.trioeval.map { s, h, f -> [s, ['trioeval', h], f] })
+        .mix(COMPLEASM.out.summary.map { s, h, f -> [s, ['compleasm', h], f] })
+        .mix(TELOMERE_PATCH.out.report.map { s, h, f -> [s, ['telomeres', h], f] })
+        .mix(INSPECTOR.out.results.map { s, h, d -> [s, ['inspector', h], d] })
+        .mix(CRAQ.out.results.map { s, h, d -> [s, ['craq', h], d] })
+        .mix(FLAGGER.out.results.map { s, _bed, sm -> [s, ['flagger', 'diploid'], sm] })
+        .mix(MERQURY.out.merqury_out.flatten()
+                .filter { f -> f.name.endsWith('.qv') || f.name.endsWith('.completeness.stats') }
+                .map { f -> [child, [f.name.endsWith('.qv') ? 'merqury_qv' : 'merqury_completeness', 'diploid'], f] })
+        .groupTuple(by: 0)
+    SUMMARY_REPORT(ch_report)
+
     // ── Emit ─────────────────────────────────────────────────────────────────
     emit:
     pat_kmers          = ch_pat_kmers
@@ -338,6 +365,8 @@ workflow COMBINED_ASSEMBLY {
     craq               = CRAQ.out.results
     flagger            = FLAGGER.out.results
     humas_hmmer        = HUMAS_HMMER.out.bed
+    t2t_status         = T2T_STATUS.out.status
+    summary            = SUMMARY_REPORT.out.report
     assembly_fai       = SAMTOOLS_FAIDX.out.fasta_fai
     stats_raw          = SEQKIT_STATS_RAW.out.stats
     stats_final        = SEQKIT_STATS_FINAL.out.stats
@@ -385,6 +414,10 @@ workflow COMBINED_ASSEMBLY {
                            ALIGN_DIPLOID.out.versions,
                            FLAGGER.out.versions,
                            HUMAS_HMMER.out.versions,
-                           LIFTOVER.out.versions
+                           LIFTOVER.out.versions,
+                           T2T_STATUS.out.versions,
+                           YAK_TRIOEVAL.out.versions,
+                           COMPLEASM.out.versions,
+                           SUMMARY_REPORT.out.versions
                          )
 }

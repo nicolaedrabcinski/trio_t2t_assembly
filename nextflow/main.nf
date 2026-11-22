@@ -13,6 +13,7 @@ nextflow.enable.dsl = 2
  *   --mode combined    Full T2T: HiFi + ONT + trio k-mers + scaffolding + polishing
  *   --mode all         All modes + cross-technology comparison
  *   --mode test_data   Build the real-data mini test (reads of a small CHM13 region) into --outdir
+ *   --mode refs        Download the pinned references (CHM13, GRCh38, GENCODE) into --outdir and verify their md5
  */
 
 include { QC               } from './workflows/qc'
@@ -23,6 +24,7 @@ include { COMBINED_ASSEMBLY } from './workflows/combined_assembly'
 include { TECH_COMPARISON  } from './workflows/comparison'
 include { CHECK_INPUTS     } from './workflows/check_inputs'
 include { TEST_DATA        } from './workflows/test_data'
+include { FETCH_REFERENCES; CHECK_REFERENCES } from './workflows/references'
 
 workflow {
 
@@ -36,7 +38,7 @@ workflow {
   Output   : ${params.outdir}
 """.stripIndent()
 
-    def valid_modes = ['qc', 'sr_only', 'ont_only', 'pacbio_only', 'combined', 'all', 'test_data']
+    def valid_modes = ['qc', 'sr_only', 'ont_only', 'pacbio_only', 'combined', 'all', 'test_data', 'refs']
     if (!valid_modes.contains(params.mode)) {
         error "Invalid --mode '${params.mode}'. Valid: ${valid_modes.join(', ')}"
     }
@@ -47,8 +49,14 @@ workflow {
 
     def ch_versions = channel.empty()
 
-    // checksums of the delivered reads, in every mode (cached after the first run)
-    CHECK_INPUTS()
+    if (params.mode == 'refs') {
+        // download the pinned references into --outdir (then point chm13_ref / grch38_ref / gencode_gtf at them)
+        FETCH_REFERENCES()
+    } else {
+        // checksums of the delivered reads and of the configured references, in every mode (cached after the first run)
+        CHECK_INPUTS()
+        CHECK_REFERENCES()
+    }
 
     if (params.mode == 'test_data') {
         TEST_DATA()
