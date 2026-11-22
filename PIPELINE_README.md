@@ -68,7 +68,7 @@ nextflow run main.nf -params-file params/trio1.yaml --mode combined -resume -bg
 - conda должна быть в PATH: `conda init bash`, а в неинтерактивной ssh-сессии `source ~/tools/miniconda3/etc/profile.d/conda.sh`.
 - Следить: `tail -f .nextflow.log`, `nextflow log`; после завершения `results/pipeline_report.html`, `timeline.html`.
 - После успешного прогона: `nextflow clean -f -but last`.
-- Уведомление о завершении или сбое на почту: добавить `-N <адрес>` к команде запуска (письмо отправляет sendmail сервера; проверьте спам).
+- Уведомление о завершении или сбое на почту: `-N <адрес>` к команде запуска. Работает только если на сервере запущен почтовый агент; на 80.96.122.77 служба sendmail сейчас не работает (нужен администратор).
 
 ### Проверка на реальных данных (участок 3 Мб)
 
