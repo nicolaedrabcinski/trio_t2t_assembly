@@ -147,11 +147,14 @@ workflow COMBINED_ASSEMBLY {
     // Per haplotype, candidates from both assemblers (Verkko, polished Hifiasm) are aligned to
     // CHM13; the best chromosome-scale contigs are selected (contiguity + telomeres) and
     // scaffolded with N gaps. Verkko: haplotype1 = paternal (1st --hap-kmers set), haplotype2 = maternal.
-    ch_verkko_haps = VERKKO.out.fasta.flatMap { s, mode, fas ->
-        def hap = { n ->
-            fas.find { it.name == "assembly.haplotype${n}.fasta" } ?: error("Verkko trio run has no assembly.haplotype${n}.fasta")
+    ch_verkko_haps = VERKKO.out.fasta.flatMap { s, _mode, fas ->
+        [1, 2].collect { n ->
+            def fa = fas.find { f -> f.name == "assembly.haplotype${n}.fasta" }
+            if (!fa) {
+                error("Verkko trio run has no assembly.haplotype${n}.fasta")
+            }
+            [s, n == 1 ? 'hap1_paternal' : 'hap2_maternal', 'verkko', fa]
         }
-        [[s, 'hap1_paternal', 'verkko', hap(1)], [s, 'hap2_maternal', 'verkko', hap(2)]]
     }
 
     MINIMAP2_ASM_TO_REF(
