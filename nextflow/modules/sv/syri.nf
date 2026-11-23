@@ -14,8 +14,9 @@ process SYRI {
 
     script:
     """
-    minimap2 -ax asm5 -r2k ${ref} ${assembly} \\
-        | samtools sort > ${sample_id}_${hap}_vs_ref.bam
+    # SyRI needs =/X CIGAR operations (--eqx)
+    minimap2 -t ${task.cpus} -ax asm5 --eqx -r2k ${ref} ${assembly} \\
+        | samtools sort -@ 4 -o ${sample_id}_${hap}_vs_ref.bam
     samtools index ${sample_id}_${hap}_vs_ref.bam
 
     syri \\
