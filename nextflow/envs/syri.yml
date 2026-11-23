@@ -4,5 +4,8 @@ channels:
   - bioconda
 dependencies:
   - syri=1.7.1
+  # pandas 3 turns on copy-on-write: to_numpy() returns read-only arrays and SyRI's Cython
+  # code fails with "buffer source array is read-only"
+  - pandas=2.3.3
   - minimap2=2.31
   - samtools=1.23.1
