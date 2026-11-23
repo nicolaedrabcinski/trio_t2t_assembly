@@ -28,6 +28,7 @@ include { SYRI                                     } from '../modules/sv/syri'
 include { SVIM_ASM                                 } from '../modules/sv/svim_asm'
 include { JASMINE_MERGE                            } from '../modules/sv/jasmine'
 include { REPEATMASKER                             } from '../modules/annotation/repeatmasker'
+include { REPEATMASKER_DB                          } from '../modules/annotation/repeatmasker_db'
 include { LIFTOFF                                  } from '../modules/annotation/liftoff'
 include { MERYL_HISTOGRAM                          } from '../modules/kmer/meryl_histogram'
 include { YAK_TRIOBIN                              } from '../modules/kmer/yak_triobin'
@@ -287,7 +288,8 @@ workflow COMBINED_ASSEMBLY {
     JASMINE_MERGE(ch_merged_vcfs)
 
     // ── Step 8: Repeat annotation ────────────────────────────────────────────
-    REPEATMASKER(ch_asm.rm)
+    REPEATMASKER_DB(file(params.dfam_partition_url), params.dfam_partition_md5)
+    REPEATMASKER(ch_asm.rm, REPEATMASKER_DB.out.libdir)
 
     // ── Step 9: Gene annotation via LiftOff from CHM13 + Gencode ────────────
     // GENCODE is annotated on GRCh38, so genes are transferred from GRCh38 (not CHM13)

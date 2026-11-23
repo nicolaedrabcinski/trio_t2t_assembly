@@ -1,11 +1,12 @@
 process REPEATMASKER {
     tag "${sample_id}_${hap}"
-    label 'process_very_high'
+    label 'process_high'
     conda "${projectDir}/envs/repeatmasker.lock.txt"
     publishDir { "${params.outdir}/annotation/${sample_id}/repeatmasker" }, mode: params.publish_dir_mode, saveAs: { fn -> fn == 'versions.yml' ? null : fn }
 
     input:
     tuple val(sample_id), val(hap), path(assembly)
+    path libdir   // Libraries dir with the human Dfam partition (REPEATMASKER_DB)
 
     output:
     tuple val(sample_id), val(hap), path("${assembly}.masked"),   emit: masked
@@ -14,10 +15,12 @@ process REPEATMASKER {
     path "versions.yml", emit: versions
 
     script:
+    // -pa = parallel rmblast jobs, each uses 4 threads
     """
     RepeatMasker \\
+        -libdir ${libdir} \\
         -species human \\
-        -pa ${task.cpus} \\
+        -pa ${Math.max(1, (task.cpus / 4) as int)} \\
         -gff \\
         -xsmall \\
         ${assembly}
