@@ -13,7 +13,7 @@ process SVIM_ASM {
 
     script:
     """
-    minimap2 -ax asm5 --cs -r2k ${ref} ${assembly} \\
+    minimap2 -t ${task.cpus} -ax asm5 --cs -r2k ${ref} ${assembly} \\
         | samtools sort > ${sample_id}_${hap}_aln.bam
     samtools index ${sample_id}_${hap}_aln.bam
 
