@@ -11,7 +11,7 @@ workflow TEST_DATA {
                 file(params.gencode_gtf, checkIfExists: true))
 
     def rows = samplesheetRows()
-    ch_long = channel.fromList(rows.findAll { r -> r.type in ['hifi', 'ont'] })
+    ch_long = channel.fromList(rows.findAll { r -> r.type in ['hifi', 'ont', 'hifi_modbam', 'ont_modbam'] })
         .map { r -> [r.sample, r.role, r.type, file(rowPath(r), checkIfExists: true), [], r.coverage] }
     ch_short = channel.fromList(rows.findAll { r -> r.type == 'illumina_r1' })
         .map { r ->

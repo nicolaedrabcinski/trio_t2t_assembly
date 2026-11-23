@@ -2,6 +2,8 @@
 //   sample   - sample name used in outputs (e.g. Daughter)
 //   role     - child | father | mother
 //   type     - hifi | ont | illumina_r1 | illumina_r2 | bgi_r1 | bgi_r2 | bgi_bam | md5 (provider checksum list)
+//              | hifi_modbam | ont_modbam (optional: unaligned reads BAM with MM/ML base-modification tags,
+//              the input of CpG methylation; FASTQ loses these tags)
 //   path     - file or glob (globs: e.g. every lane of an Illumina run); relative paths are taken
 //              relative to the samplesheet's own folder
 //   coverage - read coverage, required for ont rows (Flye --asm-coverage decision)
@@ -12,7 +14,7 @@ def samplesheetRows() {
     }
     def rows = file(params.samplesheet, checkIfExists: true).splitCsv(header: true)
     def roles = ['child', 'father', 'mother']
-    def types = ['hifi', 'ont', 'illumina_r1', 'illumina_r2', 'bgi_r1', 'bgi_r2', 'bgi_bam', 'md5']
+    def types = ['hifi', 'ont', 'illumina_r1', 'illumina_r2', 'bgi_r1', 'bgi_r2', 'bgi_bam', 'md5', 'hifi_modbam', 'ont_modbam']
     rows.each { r ->
         if (!(r.role in roles)) {
             error "samplesheet: role '${r.role}' of ${r.sample} is not one of ${roles}"
@@ -47,6 +49,12 @@ def readFiles(String role, String type) {
     if (!rows) {
         error "samplesheet: no '${type}' reads for role '${role}'"
     }
+    return rows.collectMany { r -> files(rowPath(r), checkIfExists: true) }.sort()
+}
+
+// Files of an optional read type for a role: empty list when the samplesheet has none
+def optionalReadFiles(String role, String type) {
+    def rows = samplesheetRows().findAll { r -> r.role == role && r.type == type }
     return rows.collectMany { r -> files(rowPath(r), checkIfExists: true) }.sort()
 }
 

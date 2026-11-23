@@ -1,6 +1,7 @@
 sample,role,type,path,coverage
 Daughter,child,hifi,/home/trio_project/PacBio_Data/Daughter_PB_extracted/Daughter_PB_HiFi.fastq.gz,31.8
 Daughter,child,ont,/home/trio_project/Nanopore_Data/Daughter_ONT_nanopore.fastq.gz,17.5
+Daughter,child,hifi_modbam,/home/trio_project/PacBio_Data/Daughter_PB_extracted/Daughter_PB.hifi_reads.bam,
 Father,father,ont,/home/trio_project/Nanopore_Data/Father_ONT_nanopore.fastq.gz,11.9
 Mother,mother,ont,/home/trio_project/Nanopore_Data/Mother_ONT_nanopore.fastq.gz,11.0
 Daughter,child,illumina_r1,/home/trio_project/Illumina_Data/Daughter_Illumina/**_R1.fastq.gz,

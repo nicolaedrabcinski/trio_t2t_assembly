@@ -1,6 +1,8 @@
 sample,role,type,path,coverage
 Kid,child,hifi,data/child_hifi.fastq.gz,30
 Kid,child,ont,data/child_ont.fastq.gz,20
+Kid,child,hifi_modbam,data/child_hifi_mod.bam,
+Kid,child,ont_modbam,data/child_ont_mod.bam,
 Dad,father,ont,data/father_ont.fastq.gz,10
 Mom,mother,ont,data/mother_ont.fastq.gz,10
 Kid,child,illumina_r1,data/child_L*_R1.fastq.gz,

@@ -1,4 +1,4 @@
-include { sampleName; readFiles; readFile } from '../functions/samplesheet'
+include { sampleName; readFiles; readFile; optionalReadFiles } from '../functions/samplesheet'
 include { MERYL_COUNT                              } from '../modules/kmer/meryl_count'
 include { MERYL_COUNT_HPC                          } from '../modules/kmer/meryl_count_hpc'
 include { MERYL_DIFFERENCE as MERYL_DIFF_PAT       } from '../modules/kmer/meryl_ops'
@@ -19,7 +19,8 @@ include { SEQKIT_STATS as SEQKIT_STATS_FINAL       } from '../modules/qc/seqkit_
 include { INSPECTOR                                } from '../modules/eval/inspector'
 include { MERQURY                                  } from '../modules/polishing/merqury'
 include { WINNOWMAP2 as WINNOWMAP2_HIFI            } from '../modules/polishing/winnowmap2'
-include { WINNOWMAP2 as WINNOWMAP2_ONT             } from '../modules/polishing/winnowmap2'
+include { ALIGN_MODBAM as ALIGN_MODBAM_HIFI        } from '../modules/methylation/align_modbam'
+include { ALIGN_MODBAM as ALIGN_MODBAM_ONT         } from '../modules/methylation/align_modbam'
 include { WINNOWMAP2 as WINNOWMAP2_POLISH          } from '../modules/polishing/winnowmap2'
 include { NEXTPOLISH2                              } from '../modules/polishing/nextpolish2'
 include { PBCPG                                    } from '../modules/methylation/pbcpg'
@@ -65,6 +66,9 @@ workflow COMBINED_ASSEMBLY {
     def mother = sampleName('mother')
     def child_hifi = readFile('child', 'hifi')
     def child_ont  = readFile('child', 'ont')
+    // CpG methylation needs reads that kept their MM/ML tags (optional samplesheet rows)
+    def child_hifi_modbam = optionalReadFiles('child', 'hifi_modbam')
+    def child_ont_modbam  = optionalReadFiles('child', 'ont_modbam')
     def illumina = { role -> [sampleName(role), readFiles(role, 'illumina_r1'), readFiles(role, 'illumina_r2')] }
 
     // ── Step 1: k-mer databases from Illumina reads (k=21) ──────────────────
@@ -246,9 +250,9 @@ workflow COMBINED_ASSEMBLY {
         rm:         [s, hap, fa]
         liftoff:    [s, hap, fa]
         hifi_aln:   [s, hap, fa, child_hifi]
-        ont_aln:    [s, hap, fa, child_ont]
-        pbcpg_asm:  [s, hap, fa]
-        modkit_asm: [s, hap, fa]
+        modbam_hifi: [s, hap, fa, child_hifi_modbam]
+        modbam_ont:  [s, hap, fa, child_ont_modbam]
+        cpg_asm:    [s, hap, fa]
         faidx:      [s, hap, fa]
         bwa:        [s, hap, fa, readFiles('child', 'illumina_r1'), readFiles('child', 'illumina_r2')]
         humas:      [s, hap, fa]
@@ -299,23 +303,18 @@ workflow COMBINED_ASSEMBLY {
     // ── Step 9b: Alpha-satellite HOR annotation of centromeres ──────────────
     HUMAS_HMMER(ch_asm.humas, file(params.humas_archive))
 
-    // ── Step 10: Methylation ─────────────────────────────────────────────────
-    // HiFi CpG methylation: Winnowmap2 → pb-CpG-tools
+    // ── Step 10: HiFi reads on each haplotype (CRAQ) and final-assembly index ──
     WINNOWMAP2_HIFI(ch_asm.hifi_aln, 'hifi')
-    ch_pbcpg_input = WINNOWMAP2_HIFI.out.bam_bai
-        .map    { s, hap, rt, bam, bai -> [s, hap, bam, bai] }
-        .join   (ch_asm.pbcpg_asm, by: [0, 1])
-    PBCPG(ch_pbcpg_input)
-
-    // ONT CpG methylation: Winnowmap2 → modkit pileup
-    WINNOWMAP2_ONT(ch_asm.ont_aln, 'ont')
-    ch_modkit_input = WINNOWMAP2_ONT.out.bam_bai
-        .map    { s, hap, rt, bam, bai -> [s, hap, bam, bai] }
-        .join   (ch_asm.modkit_asm, by: [0, 1])
-    MODKIT(ch_modkit_input)
-
-    // ── Step 11: Index final assemblies ──────────────────────────────────────
     SAMTOOLS_FAIDX(ch_asm.faidx)
+
+    // ── Step 11: CpG methylation, only for samplesheet rows hifi_modbam / ont_modbam ──
+    // HiFi CpG: tagged reads → minimap2 -y → pb-CpG-tools
+    ALIGN_MODBAM_HIFI(ch_asm.modbam_hifi.filter { _s, _h, _fa, bams -> bams.size() > 0 }, 'hifi')
+    PBCPG(ALIGN_MODBAM_HIFI.out.bam_bai.join(ch_asm.cpg_asm, by: [0, 1]))
+
+    // ONT CpG: tagged reads → minimap2 -y → modkit pileup (--cpg needs the .fai)
+    ALIGN_MODBAM_ONT(ch_asm.modbam_ont.filter { _s, _h, _fa, bams -> bams.size() > 0 }, 'ont')
+    MODKIT(ALIGN_MODBAM_ONT.out.bam_bai.join(SAMTOOLS_FAIDX.out.fasta_fai, by: [0, 1]))
 
     // ── Step 12: CRAQ (HiFi + Illumina alignments) and Flagger (HiFi on the diploid assembly) ──
     BWA_MEM(ch_asm.bwa)
@@ -400,7 +399,8 @@ workflow COMBINED_ASSEMBLY {
                            REPEATMASKER.out.versions,
                            LIFTOFF.out.versions,
                            WINNOWMAP2_HIFI.out.versions,
-                           WINNOWMAP2_ONT.out.versions,
+                           ALIGN_MODBAM_HIFI.out.versions,
+                           ALIGN_MODBAM_ONT.out.versions,
                            PBCPG.out.versions,
                            MODKIT.out.versions,
                            YAK_TRIOBIN.out.versions,
