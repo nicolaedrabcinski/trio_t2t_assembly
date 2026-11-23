@@ -149,7 +149,7 @@ workflow COMBINED_ASSEMBLY {
                 WINNOWMAP2_POLISH.out.bam_bai.map { s, hap, rt, bam, bai -> [s, hap, bam, bai] },
                 by: [0, 1]
             )
-            .join(ch_daughter_yak, by: 0)
+            .combine(ch_daughter_yak, by: 0)   // one yak dump for both haplotypes (join would pair it with only one)
             .map { s, hap, fa, bam, bai, yak -> [s, hap, fa, bam, bai, yak] }
     )
 
