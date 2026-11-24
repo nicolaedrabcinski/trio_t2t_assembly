@@ -11,7 +11,8 @@ process REPEATMASKER {
     output:
     tuple val(sample_id), val(hap), path("${assembly}.masked"),   emit: masked
     tuple val(sample_id), val(hap), path("${assembly}.out"),      emit: out
-    tuple val(sample_id), val(hap), path("${assembly}.gff"),      emit: gff
+    tuple val(sample_id), val(hap), path("${assembly}.out.gff"),  emit: gff
+    tuple val(sample_id), val(hap), path("${assembly}.tbl"),      emit: tbl
     path "versions.yml", emit: versions
 
     script:
@@ -35,7 +36,7 @@ process REPEATMASKER {
     """
     touch ${assembly}.masked
     touch ${assembly}.out
-    touch ${assembly}.gff
+    touch ${assembly}.out.gff ${assembly}.tbl
     echo '"${task.process}": {stub: true}' > versions.yml
     """
 }
