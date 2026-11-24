@@ -83,13 +83,25 @@ def main():
             for line in stats.read_text().splitlines():
                 if re.search(r"structural error|small-scale|QV", line, re.I) and "\t" in line:
                     k, v = line.rsplit("\t", 1)
-                    m[h][f"Inspector {k.strip()}"] = v.strip()
+                    v = v.strip()
+                    m[h][f"Inspector {k.strip()}"] = f"{float(v):.2f}" if "." in v else v
     for h, p in f.get("craq", {}).items():
         reports = list(pathlib.Path(p).rglob("out_final.Report"))
         if reports:
+            # Short Report: "#Chr Covered.Rate ... Avg.CRE(R-AQI) Avg.CSE(S-AQI)", then a "Genome" row whose
+            # CRE/CSE cells read "<mean>(<AQI>)"
+            header, genome = None, None
             for line in reports[0].read_text().splitlines():
-                if "AQI" in line:
-                    m[h][f"CRAQ {line.split()[0]}"] = " ".join(line.split()[1:])[:60]
+                cells = line.split("\t")
+                if cells[0] == "#Chr":
+                    header = cells
+                elif cells[0] == "Genome" and header:
+                    genome = dict(zip(header, cells))
+            if genome:
+                aqi = lambda cell: re.search(r"\(([\d.]+)\)", cell).group(1)
+                m[h]["CRAQ R-AQI (regional)"] = f"{float(aqi(genome['Avg.CRE(R-AQI)'])):.2f}"
+                m[h]["CRAQ S-AQI (structural)"] = f"{float(aqi(genome['Avg.CSE(S-AQI)'])):.2f}"
+                m[h]["CRAQ covered rate"] = f"{100 * float(genome['Covered.Rate']):.2f}%"
     for p in f.get("merqury_qv", {}).values():
         for line in pathlib.Path(p).read_text().splitlines():
             parts = line.split("\t")

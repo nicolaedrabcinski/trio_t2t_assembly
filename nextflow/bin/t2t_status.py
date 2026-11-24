@@ -8,7 +8,8 @@
 """Per-sequence T2T status of one haplotype assembly, plus contiguity.
 
 A sequence is T2T when it has no gap (run of N) and a telomere at both ends (>= --min-repeats
-TTAGGG/CCCTAA copies in the outer --edge bp). Reference lengths (template FASTA or .fai) are joined by name.
+TTAGGG/CCCTAA copies in the outer --edge bp). Reference lengths (template FASTA or .fai) are joined by name, or by the
+reference chromosome at the end of a scaffold name (<sample>_<hap>_chr20 → chr20).
 
 Writes <prefix>_t2t_status.tsv (one line per sequence) and <prefix>_t2t_summary.tsv (key/value):
 sequences, total length, N50, NG50 (against --genome-size), gaps, T2T sequences.
@@ -68,7 +69,8 @@ def main():
         tel5 = len(MOTIF.findall(seq[: a.edge])) >= a.min_repeats
         tel3 = len(MOTIF.findall(seq[-a.edge:])) >= a.min_repeats
         t2t = gaps == 0 and tel5 and tel3
-        rl = ref.get(name)
+        # scaffolds are named <sample>_<hap>_<reference chromosome>
+        rl = ref.get(name) or ref.get(name.rsplit("_", 1)[-1])
         rows.append([name, len(seq), rl if rl else "", f"{len(seq) / rl:.3f}" if rl else "", gaps,
                      "yes" if tel5 else "no", "yes" if tel3 else "no", "yes" if t2t else "no"])
         lengths.append(len(seq))
