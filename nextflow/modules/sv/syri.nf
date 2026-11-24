@@ -8,13 +8,13 @@ process SYRI {
     tuple val(sample_id), val(hap), path(assembly), path(ref)
 
     output:
-    tuple val(sample_id), val(hap), path("syri.out"), emit: sv_calls
-    tuple val(sample_id), val(hap), path("syri.vcf"), emit: vcf
+    tuple val(sample_id), val(hap), path("${sample_id}_${hap}.syri.out"), emit: sv_calls
+    tuple val(sample_id), val(hap), path("${sample_id}_${hap}.syri.vcf"), emit: vcf
     path "versions.yml", emit: versions
 
     script:
     """
-    # SyRI needs =/X CIGAR operations (--eqx)
+    # SyRI needs =/X CIGAR operations (--eqx); --prefix is prepended to its fixed names (syri.out, syri.vcf)
     minimap2 -t ${task.cpus} -ax asm5 --eqx -r2k ${ref} ${assembly} \\
         | samtools sort -@ 4 -o ${sample_id}_${hap}_vs_ref.bam
     samtools index ${sample_id}_${hap}_vs_ref.bam
@@ -24,7 +24,7 @@ process SYRI {
         -r ${ref} \\
         -q ${assembly} \\
         -F B \\
-        --prefix syri
+        --prefix ${sample_id}_${hap}.
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
@@ -34,8 +34,7 @@ process SYRI {
 
     stub:
     """
-    touch syri.out
-    touch syri.vcf
+    touch ${sample_id}_${hap}.syri.out ${sample_id}_${hap}.syri.vcf
     echo '"${task.process}": {stub: true}' > versions.yml
     """
 }
