@@ -25,16 +25,19 @@ process VERKKO {
 
     script:
     def trio = pat_kmers && mat_kmers
-    def names = { files -> files ? files.join(' ') : '' }
+    def hifi = hifi_reads ? hifi_reads.join(' ') : ''
+    def ont  = ont_reads  ? ont_reads.join(' ')  : ''
+    def pat  = trio ? pat_kmers.join(' ') : ''
+    def mat  = trio ? mat_kmers.join(' ') : ''
     // leave ~10 GB of the task memory to the OS and verkko's own launcher
     def local_mem = task.memory.toGiga() - 10
     """
     set -o pipefail
     real() { for f in "\$@"; do readlink -f "\$f"; done | tr '\\n' ' '; }
-    HIFI=\$(real ${names(hifi_reads)})
-    ONT=\$(real ${names(ont_reads)})
-    PAT=\$(real ${trio ? names(pat_kmers) : ''})
-    MAT=\$(real ${trio ? names(mat_kmers) : ''})
+    HIFI=\$(real ${hifi})
+    ONT=\$(real ${ont})
+    PAT=\$(real ${pat})
+    MAT=\$(real ${mat})
     VERSION=\$(verkko --version 2>&1 | head -1)
     SIG=\$(printf '%s\\n' "\$VERSION" "${mode}" "hifi:\$HIFI" "ont:\$ONT" "pat:\$PAT" "mat:\$MAT" | sha1sum | cut -c1-12)
     RUN="${params.verkko_workdir}/${sample_id}_${mode}_\$SIG"
