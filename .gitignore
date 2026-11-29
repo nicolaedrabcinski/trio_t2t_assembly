@@ -7,3 +7,5 @@ nextflow/.nextflow/
 *_fastqc.zip
 nextflow/.nextflow.pid
 nextflow/results_test/
+nextflow/verkko_runs/
+nextflow/nextflow_*.out
