@@ -120,7 +120,7 @@ workflow COMBINED_ASSEMBLY {
         .map { pat, mat ->
             [child,
              child_hifi,
-             child_ont,
+             params.hifiasm_ul ? child_ont : [],   // --ul only for ultra-long ONT (see params.hifiasm_ul)
              pat, mat]
         }
     HIFIASM_TRIO(ch_hifiasm_input, params.hifiasm_hom_cov)

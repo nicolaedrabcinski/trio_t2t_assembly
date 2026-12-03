@@ -2,6 +2,7 @@
 #   nextflow run main.nf -params-file params/trio1.yaml --mode combined -resume -bg
 samplesheet: samplesheets/trio1.csv
 hifiasm_hom_cov: 30              # homozygous HiFi coverage (HiFi ~31.8x)
+hifiasm_ul: false                # ONT N50 16.5 kb, 3% of bases in reads >= 50 kb: not ultra-long; ONT is used by Verkko
 sr_fraction:                     # sr_only: Illumina subsample fraction to reach ~50x together with BGI
   child: 0.129                   # 2192M reads (110x)
   father: 0.212                  # 1525M reads (77x)

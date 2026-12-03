@@ -8,4 +8,5 @@ nextflow/.nextflow/
 nextflow/.nextflow.pid
 nextflow/results_test/
 nextflow/verkko_runs/
+nextflow/hifiasm_runs/
 nextflow/nextflow_*.out
