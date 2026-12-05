@@ -41,7 +41,7 @@ process TGS_GAPCLOSER {
                 --output out \\
                 --thread \$threads \\
                 --tgstype ont \\
-                --minmap_arg ' -x ava-ont -K 20M ' \\
+                --minmap_arg ' ${params.gapcloser_minmap} ' \\
                 --ne \\
                 > tgs.log 2>&1 &&
             mv out.scaff_seqs out.fa
