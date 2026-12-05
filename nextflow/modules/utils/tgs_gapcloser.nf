@@ -1,6 +1,8 @@
 // TGS-GapCloser with ONT reads. Scaffolds are independent, so gapped scaffolds are split into
-// length-balanced groups that run in parallel (one subdirectory each: the tool writes its
-// step tags into the CWD). Gapless scaffolds skip the tool; results are merged and checked.
+// length-balanced groups that run one after another (one subdirectory each: the tool writes
+// its step tags into the CWD). Not in parallel: each group's minimap2 indexes all ONT reads
+// (~59 GB RSS on trio1); 4 groups at once were OOM-killed (05.12.2026).
+// Gapless scaffolds skip the tool; results are merged and checked.
 process TGS_GAPCLOSER {
     tag "$sample_id"
     label 'process_high'
@@ -23,13 +25,11 @@ process TGS_GAPCLOSER {
     split_scaffolds.py split --fasta ${assembly} --groups ${params.gapcloser_groups} --prefix ${prefix}
 
     groups=(\$(ls ${prefix}.group*.fa 2>/dev/null || true))
-    n=\${#groups[@]}
-    threads=\$(( ${task.cpus} / (n > 0 ? n : 1) ))
-    [ "\$threads" -lt 1 ] && threads=1
+    threads=${task.cpus}
     reads=\$(readlink -f ${ont_reads})
     : > tgsgapcloser.log
 
-    pids=()
+    fail=0
     for g in "\${groups[@]}"; do
         d=\${g%.fa}
         mkdir -p \$d
@@ -43,14 +43,11 @@ process TGS_GAPCLOSER {
                 --tgstype ont \\
                 --minmap_arg ' -x ava-ont -K 20M ' \\
                 --ne \\
-                > tgs.log 2>&1
+                > tgs.log 2>&1 &&
             mv out.scaff_seqs out.fa
-        ) &
-        pids+=(\$!)
+        ) || { fail=1; break; }
     done
 
-    fail=0
-    for p in "\${pids[@]}"; do wait \$p || fail=1; done
     for g in "\${groups[@]}"; do d=\${g%.fa}; echo "== \$d" >> tgsgapcloser.log; cat \$d/tgs.log >> tgsgapcloser.log 2>/dev/null || true; done
     if [ \$fail -ne 0 ]; then echo "ERROR: a TGS-GapCloser group failed, see tgsgapcloser.log" >&2; exit 1; fi
 
