@@ -28,6 +28,13 @@ process TGS_GAPCLOSER {
     threads=${task.cpus}
     reads=\$(readlink -f ${ont_reads})
     : > tgsgapcloser.log
+    # Step 4.1 maps whole contigs, but TGS-GapCloser keeps only hits starting within 1 Mb of a
+    # contig end; with long contigs minimap2 ran on ~1 thread (~11 days per haplotype, trio1).
+    # The shim maps only the ends, many pieces per batch, and restores full-contig coordinates.
+    if [ ${params.gapcloser_endwin} -gt 0 ]; then
+        export TGS_MM2_WIN=${params.gapcloser_endwin} TGS_MM2_K=${params.gapcloser_endwin_k}
+        export PATH="${projectDir}/bin/tgs_mm2:\$PATH"
+    fi
 
     fail=0
     for g in "\${groups[@]}"; do

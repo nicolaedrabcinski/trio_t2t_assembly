@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""minimap2 shim for TGS-GapCloser step 4.1 (contigs vs ONT reads).
+
+TGS-GapCloser keeps only alignments starting within 1 Mb of a contig end
+(awk '$3<1000000 || $2-$3<1000000') but maps whole contigs; with -K 5M a batch
+holds 1-3 long contigs and minimap2 runs on ~1 thread (trio1, 12.2026).
+Here the query is the contig ends only (W bp from each end; contigs <= 2W
+whole), with many pieces per batch (-K), and PAF query coordinates are mapped
+back to the full contig. Piece names get '+h'/'+t'/'+w': '+' sorts below '-',
+0-9 and a-f, so --dual=no decisions against UUID read names are the same as
+for the original name. Any other call goes to the real minimap2 unchanged.
+Env: TGS_MM2_WIN (W, bp; 0 = pass through), TGS_MM2_K (default 64M),
+TGS_MM2_CORE and TGS_MM2_MARGIN (bp; core 0 = one piece per window).
+"""
+import os
+import subprocess
+import sys
+
+
+def real_minimap2():
+    me = os.path.dirname(os.path.realpath(__file__))
+    for d in os.environ.get("PATH", "").split(os.pathsep):
+        p = os.path.join(d, "minimap2")
+        if os.path.realpath(d or ".") != me and os.path.isfile(p) and os.access(p, os.X_OK):
+            return p
+    sys.exit("tgs_mm2: real minimap2 not found in PATH")
+
+
+def write_windows(fa, out, w, core, margin):
+    """Pieces: name -> (contig, contig_len, offset, keep_lo, keep_hi).
+
+    With core > 0 each window is cut into cores of `core` bp, each piece being
+    its core plus `margin` bp on both sides (clipped to the window); a hit is
+    kept only from the piece whose core holds its query start, so a chain up
+    to `margin` bp long is seen whole exactly once.
+    """
+    pieces = {}
+
+    def flush(name, chunks):
+        if name is None:
+            return
+        s = "".join(chunks)
+        n = len(s)
+        wins = [("+w", 0, n)] if n <= 2 * w else [("+h", 0, w), ("+t", n - w, n)]
+        for suf, a, b in wins:
+            step = core if core > 0 else b - a
+            for i, cs in enumerate(range(a, b, step)):
+                ce = min(cs + step, b)
+                lo, hi = (max(a, cs - margin), min(b, ce + margin)) if core > 0 else (a, b)
+                pn = "%s%s%d" % (name, suf, i)
+                pieces[pn.encode()] = (name.encode(), n, lo, cs, ce)
+                out.write(">%s\n%s\n" % (pn, s[lo:hi]))
+
+    name, chunks = None, []
+    with open(fa) as f:
+        for line in f:
+            if line.startswith(">"):
+                flush(name, chunks)
+                name, chunks = line[1:].split()[0], []
+            else:
+                chunks.append(line.strip())
+    flush(name, chunks)
+    return pieces
+
+
+def main():
+    args = sys.argv[1:]
+    real = real_minimap2()
+    w = int(os.environ.get("TGS_MM2_WIN", "0") or 0)
+    if w <= 0 or len(args) < 2 or not args[-1].endswith(".contig") or not os.path.isfile(args[-1]):
+        os.execv(real, [real] + args)
+    query, target, opts = args[-1], args[-2], args[:-2]
+    k = os.environ.get("TGS_MM2_K", "64M")
+    core = int(os.environ.get("TGS_MM2_CORE", "0") or 0)
+    margin = int(os.environ.get("TGS_MM2_MARGIN", "0") or 0)
+    wfa = query + ".endwin.fa"
+    with open(wfa, "w") as o:
+        pieces = write_windows(query, o, w, core, margin)
+    nbp = os.path.getsize(wfa)
+    sys.stderr.write("[tgs_mm2] %d pieces from %d contigs, ~%d bytes, W=%d core=%d margin=%d -K %s\n"
+                     % (len(pieces), len({v[0] for v in pieces.values()}), nbp, w, core, margin, k))
+    sys.stderr.flush()
+    p = subprocess.Popen([real] + opts + ["-K", k, target, wfa], stdout=subprocess.PIPE, bufsize=1 << 20)
+    out = sys.stdout.buffer
+    for line in p.stdout:
+        f = line.split(b"\t", 4)
+        name, n, off, lo, hi = pieces[f[0]]
+        qs = int(f[2]) + off
+        if lo <= qs < hi:
+            out.write(b"%s\t%d\t%d\t%d\t%s" % (name, n, qs, int(f[3]) + off, f[4]))
+    rc = p.wait()
+    out.flush()
+    sys.exit(rc)
+
+
+if __name__ == "__main__":
+    main()
