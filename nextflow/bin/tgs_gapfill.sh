@@ -8,7 +8,8 @@
 # reads aligned to both scaftigs flanking it ("no common" in out.fill.log), so 4.2 gets only the
 # reads aligned to both flanks of at least one gap: all PAF lines of those reads, and those reads
 # as FASTA (--ont_reads_a takes FASTA; the wrapper passed FASTQ there unchanged).
-# test_real (chr20 3 Mb): same result as the wrapper's filler on all reads in FASTA.
+# test_real (chr20 3 Mb): same result as the filler on all reads in FASTA (with 11% of the reads
+# and 56% of the PAF lines).
 #
 # usage: tgs_gapfill.sh SCAFFOLDS.fa ONT_READS THREADS 'MINIMAP2 ARGS'
 #   output: out.scaff_seqs, out.name_map (and the wrapper's other out.* files)
