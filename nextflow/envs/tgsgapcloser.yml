@@ -4,5 +4,6 @@ channels:
   - bioconda
 dependencies:
   - tgsgapcloser=1.2.1
+  - seqkit=2.13.0      # read subset for step 4.2 (bin/tgs_gapfill.sh)
   - python=3.12
   - uv=0.13.8

@@ -3,6 +3,12 @@
 // its step tags into the CWD). Not in parallel: each group's minimap2 indexes all ONT reads
 // (~59 GB RSS on trio1); 4 groups at once were OOM-killed (05.12.2026).
 // Gapless scaffolds skip the tool; results are merged and checked.
+// The groups run in a persistent directory, params.gapcloser_workdir/<sample>_<hap>_<signature>:
+// step 4.1 (minimap2) takes ~40 h per haplotype on trio1, and a task that fails later (the gap
+// filler was killed on both haplotypes, 13.12 and 15.12.2026) restarts from the last finished
+// step instead of from zero. The signature is a hash of the real input paths and of the
+// parameters that change the alignments, as in VERKKO and HIFIASM_TRIO.
+// bin/tgs_gapfill.sh runs the steps: the wrapper's commands and tags, plus a read subset for 4.2.
 process TGS_GAPCLOSER {
     tag "$sample_id"
     label 'process_high'
@@ -25,9 +31,14 @@ process TGS_GAPCLOSER {
     split_scaffolds.py split --fasta ${assembly} --groups ${params.gapcloser_groups} --prefix ${prefix}
 
     groups=(\$(ls ${prefix}.group*.fa 2>/dev/null || true))
-    threads=${task.cpus}
     reads=\$(readlink -f ${ont_reads})
-    : > tgsgapcloser.log
+    SIG=\$(printf '%s\\n' "tgsgapcloser:1.2.1" "scaff:\$(readlink -f ${assembly})" "ont:\$reads" \\
+        "groups:${params.gapcloser_groups}" "minmap:${params.gapcloser_minmap}" \\
+        "endwin:${params.gapcloser_endwin}" "endwin_k:${params.gapcloser_endwin_k}" | sha1sum | cut -c1-12)
+    RUN="${params.gapcloser_workdir}/${prefix}_\$SIG"
+    mkdir -p "\$RUN"
+    echo "TGS-GapCloser run directory: \$RUN" | tee tgsgapcloser.log
+
     # Step 4.1 maps whole contigs, but TGS-GapCloser keeps only hits starting within 1 Mb of a
     # contig end; with long contigs minimap2 ran on ~1 thread (~11 days per haplotype, trio1).
     # The shim maps only the ends, many pieces per batch, and restores full-contig coordinates.
@@ -39,23 +50,17 @@ process TGS_GAPCLOSER {
     fail=0
     for g in "\${groups[@]}"; do
         d=\${g%.fa}
+        gfa=\$(readlink -f \$g)
+        mkdir -p "\$RUN/\$d"
+        ( cd "\$RUN/\$d" && tgs_gapfill.sh "\$gfa" "\$reads" ${task.cpus} ' ${params.gapcloser_minmap} ' > tgs.log 2>&1 ) || { fail=1; }
+        echo "== \$d" >> tgsgapcloser.log
+        cat "\$RUN/\$d/tgs.log" >> tgsgapcloser.log 2>/dev/null || true
+        [ \$fail -eq 0 ] || break
+        # hard links (same filesystem) into the task directory, for the merge
         mkdir -p \$d
-        (
-            cd \$d
-            tgsgapcloser \\
-                --scaff ../\$g \\
-                --reads \$reads \\
-                --output out \\
-                --thread \$threads \\
-                --tgstype ont \\
-                --minmap_arg ' ${params.gapcloser_minmap} ' \\
-                --ne \\
-                > tgs.log 2>&1 &&
-            mv out.scaff_seqs out.fa
-        ) || { fail=1; break; }
+        for f in out.scaff_seqs out.name_map; do ln -f "\$RUN/\$d/\$f" \$d/ || cp "\$RUN/\$d/\$f" \$d/; done
+        mv \$d/out.scaff_seqs \$d/out.fa
     done
-
-    for g in "\${groups[@]}"; do d=\${g%.fa}; echo "== \$d" >> tgsgapcloser.log; cat \$d/tgs.log >> tgsgapcloser.log 2>/dev/null || true; done
     if [ \$fail -ne 0 ]; then echo "ERROR: a TGS-GapCloser group failed, see tgsgapcloser.log" >&2; exit 1; fi
 
     parts=(); maps=()
@@ -66,6 +71,7 @@ process TGS_GAPCLOSER {
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
         tgs-gapcloser: "1.2.1"
+        seqkit: "\$(seqkit version | sed 's/seqkit v//')"
     END_VERSIONS
     """
 
