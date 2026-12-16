@@ -3,11 +3,12 @@
 #
 # Same binaries, commands and step tags as the `tgsgapcloser` wrapper (steps 1, 4.1, 4.2, SeqGen),
 # so a directory left by the wrapper continues from its last finished step. One step is added
-# before 4.2: the gap filler loads every read of --ont_reads_a into memory before it reads the PAF
-# (trio1: LoadONTReads 822 s, then killed while filling, on both haplotypes, 13.12 and 15.12.2026),
-# but it can only use reads named in the PAF. So 4.2 gets the reads of the filtered PAF only, as
-# FASTA (the filler's --ont_reads_a takes FASTA; the wrapper passed FASTQ there unchanged).
-# test_real (chr20 3 Mb): the subset gives the same result as all reads in the same format.
+# before 4.2, to fit the gap filler into memory: it holds the reads of --ont_reads_a and the whole
+# PAF (trio1, 16.12.2026: peak RSS 129.5 GB on both haplotypes, hap1 aborted). It fills a gap from
+# reads aligned to both scaftigs flanking it ("no common" in out.fill.log), so 4.2 gets only the
+# reads aligned to both flanks of at least one gap: all PAF lines of those reads, and those reads
+# as FASTA (--ont_reads_a takes FASTA; the wrapper passed FASTQ there unchanged).
+# test_real (chr20 3 Mb): same result as the wrapper's filler on all reads in FASTA.
 #
 # usage: tgs_gapfill.sh SCAFFOLDS.fa ONT_READS THREADS 'MINIMAP2 ARGS'
 #   output: out.scaff_seqs, out.name_map (and the wrapper's other out.* files)
@@ -44,10 +45,32 @@ fi
 
 if [[ ! -e done_step_4.2_tag ]]; then
     # the wrapper's pre-filter: hits starting within 1 Mb of a scaftig end
-    if [[ ! -e done_step_4.2_reads_tag ]]; then
-        say "step 4.2: filter PAF, collect its reads"
+    if [[ ! -e done_step_4.2_input_tag ]]; then
+        say "step 4.2: filter PAF"
         awk '{if(($3<1000000)||($2-$3<1000000)) print $0}' out.fill.paf > out.fill.filter.paf
-        cut -f6 out.fill.filter.paf | sort -u -S 4G -T . > out.fill.read_ids
+        # reads aligned to both scaftigs of a gap; out.orignial_scaff_infos lists the scaftigs of
+        # each scaffold in order (">scaffold N" header, then one scaftig per line), so a gap lies
+        # between each scaftig and the next one in the same scaffold
+        say "step 4.2: reads on both flanks of a gap"
+        cut -f1,6 out.fill.filter.paf \
+            | LC_ALL=C sort -u -t $'\t' -k2,2 -k1,1 -S 16G --parallel="$threads" -T . \
+            | awk -F'\t' '
+                function flush(   c) {
+                    n_reads++
+                    for (c in has) if ((c in nxt) && (nxt[c] in has)) { print rid; break }
+                    split("", has)
+                }
+                NR == FNR { if ($0 ~ /^>/) prev = ""; else { if (prev != "") nxt[prev] = $1; prev = $1 }; next }
+                $2 != rid { if (rid != "") flush(); rid = $2 }
+                { has[$1] = 1 }
+                END { if (rid != "") flush(); print n_reads + 0 > "out.fill.reads_all.count" }
+            ' out.orignial_scaff_infos - > out.fill.read_ids
+        awk -F'\t' 'NR == FNR { keep[$1]; next } { n++ } ($6 in keep) { m++; print }
+                    END { printf "%d of %d PAF lines kept\n", m, n > "out.fill.gap_paf.count" }' \
+            out.fill.read_ids out.fill.filter.paf > out.fill.gap.paf
+        n_all=$(cat out.fill.reads_all.count)
+        n_ids=$(wc -l < out.fill.read_ids)
+        say "step 4.2: $(cat out.fill.gap_paf.count); $n_ids of $n_all reads kept"
         # FASTA: --ont_reads_a is "the ont reads in fasta format" (tgsgapcloser --help); the
         # wrapper passes --reads there as is, and with FASTQ the filler's overlap check failed
         # on every gap of the test_real data (chr20 3 Mb, hap1: 0 of 3 closed; FASTA: 1 of 3)
@@ -56,15 +79,14 @@ if [[ ! -e done_step_4.2_tag ]]; then
         else
             seqkit grep -j "$threads" -f out.fill.read_ids "$reads" -o out.fill.reads.fa
         fi
-        n_ids=$(wc -l < out.fill.read_ids)
         n_sub=$(grep -c '^>' out.fill.reads.fa || true)
-        say "step 4.2: $n_ids read names in the PAF, $n_sub reads extracted"
-        [[ $n_sub -ge $n_ids ]] || { echo "read subset: $n_sub of $n_ids PAF reads found in $reads" >&2; exit 1; }
-        date >> done_step_4.2_reads_tag
+        say "step 4.2: $n_sub reads extracted"
+        [[ $n_sub -ge $n_ids ]] || { echo "read subset: $n_sub of $n_ids reads found in $reads" >&2; exit 1; }
+        date >> done_step_4.2_input_tag
     fi
     say "step 4.2: fill gaps"
     /usr/bin/time -v -o out.fill.time \
-        "$bin/tgsgapcloser" --ont_reads_a out.fill.reads.fa --contig2ont_paf out.fill.filter.paf \
+        "$bin/tgsgapcloser" --ont_reads_a out.fill.reads.fa --contig2ont_paf out.fill.gap.paf \
         --min_match="$min_match" --min_idy="$min_idy" --prefix out > out.fill.log 2>&1
     say "step 4.2: $(grep -E 'Maximum resident' out.fill.time | sed 's/^[[:space:]]*//')"
     rm -f out.fill.paf
