@@ -4,9 +4,10 @@
 # Same binaries, commands and step tags as the `tgsgapcloser` wrapper (steps 1, 4.1, 4.2, SeqGen),
 # so a directory left by the wrapper continues from its last finished step. One step is added
 # before 4.2: the gap filler loads every read of --ont_reads_a into memory before it reads the PAF
-# (trio1: LoadONTReads 822 s, then killed during filling on both haplotypes, 13.12 and 15.12.2026),
-# but it can only use reads named in the PAF. So 4.2 gets the reads of the filtered PAF only;
-# the alignments and the filling are the same as with all reads.
+# (trio1: LoadONTReads 822 s, then killed while filling, on both haplotypes, 13.12 and 15.12.2026),
+# but it can only use reads named in the PAF. So 4.2 gets the reads of the filtered PAF only, as
+# FASTA (the filler's --ont_reads_a takes FASTA; the wrapper passed FASTQ there unchanged).
+# test_real (chr20 3 Mb): the subset gives the same result as all reads in the same format.
 #
 # usage: tgs_gapfill.sh SCAFFOLDS.fa ONT_READS THREADS 'MINIMAP2 ARGS'
 #   output: out.scaff_seqs, out.name_map (and the wrapper's other out.* files)
@@ -47,11 +48,18 @@ if [[ ! -e done_step_4.2_tag ]]; then
         say "step 4.2: filter PAF, collect its reads"
         awk '{if(($3<1000000)||($2-$3<1000000)) print $0}' out.fill.paf > out.fill.filter.paf
         cut -f6 out.fill.filter.paf | sort -u -S 4G -T . > out.fill.read_ids
-        seqkit grep -j "$threads" -f out.fill.read_ids "$reads" | seqkit fq2fa -j "$threads" > out.fill.reads.fa
+        # FASTA: --ont_reads_a is "the ont reads in fasta format" (tgsgapcloser --help); the
+        # wrapper passes --reads there as is, and with FASTQ the filler's overlap check failed
+        # on every gap of the test_real data (chr20 3 Mb, hap1: 0 of 3 closed; FASTA: 1 of 3)
+        if [[ "$(seqkit head -n 1 "$reads" | head -c 1)" == "@" ]]; then
+            seqkit grep -j "$threads" -f out.fill.read_ids "$reads" | seqkit fq2fa -j "$threads" -o out.fill.reads.fa
+        else
+            seqkit grep -j "$threads" -f out.fill.read_ids "$reads" -o out.fill.reads.fa
+        fi
         n_ids=$(wc -l < out.fill.read_ids)
-        n_fa=$(grep -c '^>' out.fill.reads.fa || true)
-        say "step 4.2: $n_ids read names in the PAF, $n_fa reads extracted"
-        [[ $n_fa -ge $n_ids ]] || { echo "read subset: $n_fa of $n_ids PAF reads found in $reads" >&2; exit 1; }
+        n_sub=$(grep -c '^>' out.fill.reads.fa || true)
+        say "step 4.2: $n_ids read names in the PAF, $n_sub reads extracted"
+        [[ $n_sub -ge $n_ids ]] || { echo "read subset: $n_sub of $n_ids PAF reads found in $reads" >&2; exit 1; }
         date >> done_step_4.2_reads_tag
     fi
     say "step 4.2: fill gaps"
