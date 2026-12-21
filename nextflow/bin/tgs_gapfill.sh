@@ -10,6 +10,12 @@
 # as FASTA (--ont_reads_a takes FASTA; the wrapper passed FASTQ there unchanged).
 # test_real (chr20 3 Mb): same result as the filler on all reads in FASTA (with 11% of the reads
 # and 56% of the PAF lines).
+# Then, per (scaftig, read), only the filler's own passing hits (--min_match, --min_idy) and of
+# them the $max_hits with most matching bases: for each gap the filler stores every pair of a
+# common read's hits on the two flanks, and reads in satellite arrays have up to ~10^5 hits on one
+# scaftig (trio1 hap1, scaffold 2, gaps 193/194 and 194/195: ~7e9 pairs; aborted with bad_alloc at
+# 125 GB RAM + 391 GB swap, 20.12.2026). With 50 the same gaps get <= 1e6 pairs. test_real:
+# out.scaff_seqs byte-identical to the uncapped input with 50 and with 10, both haplotypes.
 #
 # usage: tgs_gapfill.sh SCAFFOLDS.fa ONT_READS THREADS 'MINIMAP2 ARGS'
 #   output: out.scaff_seqs, out.name_map (and the wrapper's other out.* files)
@@ -21,6 +27,7 @@ bin="$(dirname "$(readlink -f "$(command -v tgsgapcloser)")")/tgsgapcloserbin"
 # the wrapper's defaults for --tgstype ont
 min_match=300
 min_idy=0.3
+max_hits=50   # hits kept per (scaftig, read) for the filler
 
 say() { echo "[tgs_gapfill $(date -u '+%F %T')] $*"; }
 
@@ -85,9 +92,21 @@ if [[ ! -e done_step_4.2_tag ]]; then
         [[ $n_sub -ge $n_ids ]] || { echo "read subset: $n_sub of $n_ids reads found in $reads" >&2; exit 1; }
         date >> done_step_4.2_input_tag
     fi
+    if [[ ! -e done_step_4.2_cap_tag ]]; then
+        say "step 4.2: at most $max_hits passing hits per (scaftig, read)"
+        awk -F'\t' -v mm="$min_match" -v mi="$min_idy" '$11 >= mm && $10 / $11 >= mi' out.fill.gap.paf \
+            | LC_ALL=C sort -t $'\t' -k1,1 -k6,6 -k10,10nr -S 16G --parallel="$threads" -T . \
+            | awk -F'\t' -v n="$max_hits" '
+                $1 FS $6 != key { key = $1 FS $6; k = 0 }
+                ++k <= n { m++; print }
+                END { printf "%d PAF lines kept\n", m > "out.fill.cap_paf.count" }
+            ' > out.fill.cap.paf
+        say "step 4.2: $(cat out.fill.cap_paf.count) (of $(cut -d' ' -f1 out.fill.gap_paf.count))"
+        date >> done_step_4.2_cap_tag
+    fi
     say "step 4.2: fill gaps"
     /usr/bin/time -v -o out.fill.time \
-        "$bin/tgsgapcloser" --ont_reads_a out.fill.reads.fa --contig2ont_paf out.fill.gap.paf \
+        "$bin/tgsgapcloser" --ont_reads_a out.fill.reads.fa --contig2ont_paf out.fill.cap.paf \
         --min_match="$min_match" --min_idy="$min_idy" --prefix out > out.fill.log 2>&1
     say "step 4.2: $(grep -E 'Maximum resident' out.fill.time | sed 's/^[[:space:]]*//')"
     rm -f out.fill.paf
