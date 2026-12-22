@@ -14,7 +14,9 @@ process CRAQ {
 
     script:
     """
-    craq -g ${assembly} -sms ${hifi_bam} -ngs ${ngs_bam} -t ${task.cpus} -D craq_out
+    # whole contigs in batches of <= params.craq_batch_bp, one at a time: CRAQ's per-base depth
+    # tables and BAM copies for a 3.1 Gb haplotype would take ~490 GB at once
+    craq_batched.sh ${assembly} ${hifi_bam} ${ngs_bam} ${task.cpus} ${params.craq_batch_bp} craq_out
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":

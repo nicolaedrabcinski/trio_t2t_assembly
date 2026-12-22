@@ -61,8 +61,8 @@ for list in $(ls "$out"/batches/batch*.list | sort -V); do
     rm -rf "$w"
 done
 
-# Genome row. Per contig (size L): CRAQ prints rates per Mb as n / (L + 1) * 1e6 and
-# Covered.Rate as eff / (L + 1); contigs shorter than the cutoff from final_short_report_minlen.pl
+# Genome row. Per contig (size L): CRAQ prints Covered.Rate as eff / (L + 1) and rates per Mb
+# as n / eff * 1e6; the Genome row divides the summed n by the summed L instead; contigs shorter than the cutoff from final_short_report_minlen.pl
 # (N85 vs 1 Mb) are left out of the Covered/CRH/CSH/CRE/CSE sums, but not of Low-confident.Rate.
 minlen=$(cut -f 2 "${asm}.fai" | sort -nr | awk -v minctg=1000000 '
     { l[NR] = $1; tot += $1 }
@@ -74,8 +74,8 @@ awk -F'\t' -v OFS='\t' -v minlen="$minlen" '
         L = len[$1]; rows[++m] = $0
         lowc += $3 * (L + 1)
         if (L < minlen) next
-        size += L; eff += $2 * (L + 1)
-        for (j = 4; j <= 7; j++) { v = $j; sub(/\(.*/, "", v); sum[j] += v * (L + 1) / 1e6 }
+        size += L; e = $2 * (L + 1); eff += e
+        for (j = 4; j <= 7; j++) { v = $j; sub(/\(.*/, "", v); sum[j] += v * e / 1e6 }
     }
     END {
         print "Short Report:"

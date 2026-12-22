@@ -12,13 +12,17 @@ process BWA_MEM {
     path "versions.yml", emit: versions
 
     script:
-    // r1 / r2: all lanes of the sample (sorted so they pair up), streamed as one pair
+    // r1 / r2: all lanes of the sample (sorted so they pair up), streamed as one pair.
+    // params.craq_sr_fraction subsamples pairs (same seed and one rand() per record in both files,
+    // so mates stay together): the BAM, and CRAQ's filtered copy of it, shrink in proportion.
+    def frac = params.craq_sr_fraction
+    def reads = { fq -> frac ? "<(zcat -f ${fq} | awk -v f=${frac} 'BEGIN { srand(11) } NR % 4 == 1 { k = (rand() < f) } k')" : "<(cat ${fq})" }
     """
     set -o pipefail
     bwa index ${assembly}
     bwa mem \\
         -t ${task.cpus} \\
-        ${assembly} <(cat ${r1}) <(cat ${r2}) \\
+        ${assembly} ${reads(r1)} ${reads(r2)} \\
     | samtools sort -@ 8 -m 2G \\
     > ${sample_id}_${hap}_short.bam
     samtools index ${sample_id}_${hap}_short.bam

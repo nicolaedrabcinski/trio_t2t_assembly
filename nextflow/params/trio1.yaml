@@ -7,3 +7,4 @@ sr_fraction:                     # sr_only: Illumina subsample fraction to reach
   child: 0.129                   # 2192M reads (110x)
   father: 0.212                  # 1525M reads (77x)
   mother: 0.250                  # BGI BAM not counted; estimate
+craq_sr_fraction: 0.36           # combined: Illumina for CRAQ, 110x -> ~40x (disk: BAM ~200 GB -> ~75 GB per haplotype)
