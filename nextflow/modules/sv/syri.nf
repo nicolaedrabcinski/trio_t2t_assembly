@@ -14,14 +14,20 @@ process SYRI {
 
     script:
     """
+    # SyRI needs the same chromosome set in both genomes ("Unequal number of chromosomes", trio1
+    # 22.12.2026: chm13v2.0 has chrY and chrM, the daughter's haplotypes chr1-22 + X): the reference is
+    # cut to the chromosomes of the assembly, whose names are <sample>_<hap>_<reference chromosome>
+    grep '^>' ${assembly} | sed 's/^>//; s/[[:space:]].*//; s/^${sample_id}_${hap}_//' > query_chroms.txt
+    samtools faidx ${ref} -r query_chroms.txt -o ref_chroms.fa
+
     # SyRI needs =/X CIGAR operations (--eqx); --prefix is prepended to its fixed names (syri.out, syri.vcf)
-    minimap2 -t ${task.cpus} -ax asm5 --eqx -r2k ${ref} ${assembly} \\
+    minimap2 -t ${task.cpus} -ax asm5 --eqx -r2k ref_chroms.fa ${assembly} \\
         | samtools sort -@ 4 -o ${sample_id}_${hap}_vs_ref.bam
     samtools index ${sample_id}_${hap}_vs_ref.bam
 
     syri \\
         -c ${sample_id}_${hap}_vs_ref.bam \\
-        -r ${ref} \\
+        -r ref_chroms.fa \\
         -q ${assembly} \\
         -F B \\
         --prefix ${sample_id}_${hap}.
