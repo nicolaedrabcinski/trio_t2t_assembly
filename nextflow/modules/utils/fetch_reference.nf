@@ -1,4 +1,4 @@
-// Reference from its pinned source URL (gzip), decompressed and checked against the pinned md5
+// Reference from its pinned source URL (gzip, or plain: gzip -f passes it through), decompressed and checked against the pinned md5
 process FETCH_REFERENCE {
     tag "${name}"
     label 'process_low'
@@ -13,7 +13,7 @@ process FETCH_REFERENCE {
 
     script:
     """
-    gzip -dc ${gz} > ${name}
+    gzip -dcf ${gz} > ${name}
     echo "${md5}  ${name}" | md5sum -c -
     """
 

@@ -9,7 +9,8 @@ process SYRI {
 
     output:
     tuple val(sample_id), val(hap), path("${sample_id}_${hap}.syri.out"), emit: sv_calls
-    tuple val(sample_id), val(hap), path("${sample_id}_${hap}.syri.vcf"), emit: vcf
+    tuple val(sample_id), val(hap), path("${sample_id}_${hap}.syri.sv.vcf"), emit: vcf
+    tuple val(sample_id), val(hap), path("${sample_id}_${hap}.syri.vcf"), emit: vcf_all
     path "versions.yml", emit: versions
 
     script:
@@ -32,6 +33,25 @@ process SYRI {
         -F B \\
         --prefix ${sample_id}_${hap}.
 
+    # SVs only, for Jasmine: SyRI's VCF also holds SNPs, short indels, syntenic/unaligned blocks and the
+    # alignments inside rearrangements (test_real: 1890 of 1911 records). Kept: INS/DEL changing the length by
+    # >= ${params.sv_min_len} bp and the rearrangements INV, DUP, INVDP, TRANS, INVTR; SVTYPE added for Jasmine.
+    awk -F'\\t' -v OFS='\\t' -v m=${params.sv_min_len} '
+        /^##/ { print; next }
+        /^#CHROM/ { print "##INFO=<ID=SVTYPE,Number=1,Type=String,Description=\\\"Type of structural variant\\\">"; print; next }
+        {
+            t = \$3; sub(/[0-9]+\$/, "", t)
+            d = length(\$5) - length(\$4)
+            if (t == "INS" && d >= m) sv = "INS"
+            else if (t == "DEL" && -d >= m) sv = "DEL"
+            else if (t == "INV") sv = "INV"
+            else if (t == "DUP" || t == "INVDP") sv = "DUP"
+            else if (t == "TRANS" || t == "INVTR") sv = "TRA"
+            else next
+            \$8 = \$8 ";SVTYPE=" sv
+            print
+        }' ${sample_id}_${hap}.syri.vcf > ${sample_id}_${hap}.syri.sv.vcf
+
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
         syri: \$(syri --version 2>&1 | head -1)
@@ -40,7 +60,7 @@ process SYRI {
 
     stub:
     """
-    touch ${sample_id}_${hap}.syri.out ${sample_id}_${hap}.syri.vcf
+    touch ${sample_id}_${hap}.syri.out ${sample_id}_${hap}.syri.vcf ${sample_id}_${hap}.syri.sv.vcf
     echo '"${task.process}": {stub: true}' > versions.yml
     """
 }

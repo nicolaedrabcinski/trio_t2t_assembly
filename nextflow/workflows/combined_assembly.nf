@@ -27,6 +27,7 @@ include { PBCPG                                    } from '../modules/methylatio
 include { MODKIT                                   } from '../modules/methylation/modkit'
 include { SYRI                                     } from '../modules/sv/syri'
 include { SVIM_ASM                                 } from '../modules/sv/svim_asm'
+include { MASK_REF                                 } from '../modules/sv/mask_ref'
 include { JASMINE_MERGE as JASMINE_MERGE_HAP        } from '../modules/sv/jasmine'
 include { JASMINE_MERGE                            } from '../modules/sv/jasmine'
 include { REPEATMASKER                             } from '../modules/annotation/repeatmasker'
@@ -35,6 +36,7 @@ include { LIFTOFF                                  } from '../modules/annotation
 include { MERYL_HISTOGRAM                          } from '../modules/kmer/meryl_histogram'
 include { YAK_TRIOBIN                              } from '../modules/kmer/yak_triobin'
 include { TELOMERE_PATCH                           } from '../modules/utils/telomere_patch'
+include { ADD_CHRM                                 } from '../modules/utils/add_chrm'
 include { WINNOWMAP2 as WINNOWMAP2_DV              } from '../modules/polishing/winnowmap2'
 include { SAMTOOLS_FAIDX as SAMTOOLS_FAIDX_DV      } from '../modules/utils/samtools_faidx'
 include { DEEPVARIANT                              } from '../modules/polishing/deepvariant'
@@ -189,12 +191,11 @@ workflow COMBINED_ASSEMBLY {
             .mix(NEXTPOLISH2.out.assembly.map { s, hap, fa -> [s, hap, 'hifiasm', fa] })
             .map { s, hap, asm, fa -> [s, hap, asm, fa, file(params.chm13_ref)] }
     )
-    SCAFFOLD_BY_TEMPLATE(
-        MINIMAP2_ASM_TO_REF.out.paf
-            .map { s, hap, asm, fa, paf -> [[s, hap], asm, fa, paf] }
-            .groupTuple()
-            .map { k, asms, fas, pafs -> [k[0], k[1], asms, fas, pafs] }
-    )
+    ch_asm_vs_ref = MINIMAP2_ASM_TO_REF.out.paf
+        .map { s, hap, asm, fa, paf -> [[s, hap], asm, fa, paf] }
+        .groupTuple()
+        .map { k, asms, fas, pafs -> [k[0], k[1], asms, fas, pafs] }
+    SCAFFOLD_BY_TEMPLATE(ch_asm_vs_ref)
 
     // ── Step 5: Gap filling with ONT reads (only scaffolds that contain N) ───
     TGS_GAPCLOSER(
@@ -216,9 +217,16 @@ workflow COMBINED_ASSEMBLY {
     ch_binned_hifi = ch_binned.filter { _s, _h, rt, _r -> rt == 'hifi' }.map { s, h, _rt, r -> [s, h, r] }
     ch_binned_ont  = ch_binned.filter { _s, _h, rt, _r -> rt == 'ont'  }.map { s, h, _rt, r -> [s, h, r] }
 
+    // ── Step 6b: mitochondrial genome from the contigs, in the maternal haplotype only ──
+    ch_gapclosed = TGS_GAPCLOSER.out.assembly.branch { _s, hap, _fa ->
+        mt: hap == params.chrm_hap
+        other: true
+    }
+    ADD_CHRM(ch_gapclosed.mt.join(ch_asm_vs_ref, by: [0, 1]))
+
     // ── Step 7: Telomere patching (reads of the same haplotype) ──────────────
     TELOMERE_PATCH(
-        TGS_GAPCLOSER.out.assembly
+        ch_gapclosed.other.mix(ADD_CHRM.out.assembly)
             .join(ch_binned_hifi, by: [0, 1])
             .join(ch_binned_ont, by: [0, 1])
     )
@@ -246,8 +254,8 @@ workflow COMBINED_ASSEMBLY {
         seqkit:     [s, "final_${hap}", fa]
         inspector:  [s, hap, fa, child_hifi]
         merqury:    [s, hap, fa]
-        syri:       [s, hap, fa, file(params.chm13_ref)]
-        svim:       [s, hap, fa, file(params.chm13_ref)]
+        syri:       [s, hap, fa]
+        svim:       [s, hap, fa]
         rm:         [s, hap, fa]
         liftoff:    [s, hap, fa]
         hifi_aln:   [s, hap, fa, child_hifi]
@@ -282,8 +290,11 @@ workflow COMBINED_ASSEMBLY {
     MERQURY(ch_daughter_db, ch_merqury_asm, 21)
 
     // ── Step 7: SV calling vs CHM13v2 ────────────────────────────────────────
-    SYRI(ch_asm.syri)
-    SVIM_ASM(ch_asm.svim)
+    // against CHM13 with centromeres, satellites and repeats >= 10 kb masked (paper)
+    MASK_REF(file(params.chm13_ref, checkIfExists: true), file(params.chm13_censat, checkIfExists: true),
+             file(params.chm13_rmsk, checkIfExists: true))
+    SYRI(ch_asm.syri.combine(MASK_REF.out.fasta))
+    SVIM_ASM(ch_asm.svim.combine(MASK_REF.out.fasta))
 
     // Merge as in the paper: per haplotype the SVs found by both tools (min_support 2), then both haplotypes
     // (min_support 1)
