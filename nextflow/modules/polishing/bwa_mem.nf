@@ -16,13 +16,15 @@ process BWA_MEM {
     // params.craq_sr_fraction subsamples pairs (same seed and one rand() per record in both files,
     // so mates stay together): the BAM, and CRAQ's filtered copy of it, shrink in proportion.
     def frac = params.craq_sr_fraction
-    def reads = { fq -> frac ? "<(zcat -f ${fq} | awk -v f=${frac} 'BEGIN { srand(11) } NR % 4 == 1 { k = (rand() < f) } k')" : "<(cat ${fq})" }
+    def pick = frac ? " | awk -v f=${frac} 'BEGIN { srand(11) } NR % 4 == 1 { k = (rand() < f) } k'" : ''
+    def in1 = frac ? "<(zcat -f ${r1}${pick})" : "<(cat ${r1})"
+    def in2 = frac ? "<(zcat -f ${r2}${pick})" : "<(cat ${r2})"
     """
     set -o pipefail
     bwa index ${assembly}
     bwa mem \\
         -t ${task.cpus} \\
-        ${assembly} ${reads(r1)} ${reads(r2)} \\
+        ${assembly} ${in1} ${in2} \\
     | samtools sort -@ 8 -m 2G \\
     > ${sample_id}_${hap}_short.bam
     samtools index ${sample_id}_${hap}_short.bam
