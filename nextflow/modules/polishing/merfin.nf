@@ -22,7 +22,8 @@ process MERFIN_POLISH {
         -peak ${peak} \\
         -vcf ${vcf} \\
         -output ${sample_id}_${hap}_merfin \\
-        -threads ${task.cpus}
+        -threads ${task.cpus} \\
+        -memory ${params.merfin_memory}
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
