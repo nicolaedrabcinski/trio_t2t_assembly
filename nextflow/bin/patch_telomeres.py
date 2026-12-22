@@ -28,10 +28,14 @@ import tempfile
 import pysam
 
 MOTIF = re.compile(r"(?:TTAGGG|CCCTAA)", re.IGNORECASE)
+# the same repeat read backwards (not complemented): start-side overhangs are reversed so that index 0 is the
+# junction with the scaffold, which turns TTAGGG/CCCTAA into GGGATT/AATCCC (before 22.12.2026 the forward motif
+# was searched there, so no start end was ever patched: trio1 8 ends patched, all of them 'end')
+MOTIF_REV = re.compile(r"(?:GGGATT|AATCCC)", re.IGNORECASE)
 
 
-def repeats(seq: str) -> int:
-    return len(MOTIF.findall(seq))
+def repeats(seq: str, motif: re.Pattern = MOTIF) -> int:
+    return len(motif.findall(seq))
 
 
 def consensus(seqs: list[str]) -> str:
@@ -57,8 +61,8 @@ def overhangs(bam: pysam.AlignmentFile, window: str, side: str, wlen: int, max_g
     return out
 
 
-def last_repeat_end(seq: str) -> int:
-    ends = [m.end() for m in MOTIF.finditer(seq)]
+def last_repeat_end(seq: str, motif: re.Pattern = MOTIF) -> int:
+    ends = [m.end() for m in motif.finditer(seq)]
     return ends[-1] if ends else 0
 
 
@@ -94,13 +98,14 @@ def main() -> None:
                     rep.write(f"{name}\t{side}\tmissing\t{len(reads)}\t0\t{repeats(edge)}\n")
                     continue
                 keep = sorted((len(r) for r in reads), reverse=True)[a.min_reads - 1]
+                motif = MOTIF_REV if side == "start" else MOTIF     # start overhangs are reversed
                 cons = consensus([r[:keep] for r in reads])
-                cons = cons[: last_repeat_end(cons)]
-                if repeats(cons) < a.min_repeats:
-                    rep.write(f"{name}\t{side}\tno_telomere_in_reads\t{len(reads)}\t0\t{repeats(cons)}\n")
+                cons = cons[: last_repeat_end(cons, motif)]
+                if repeats(cons, motif) < a.min_repeats:
+                    rep.write(f"{name}\t{side}\tno_telomere_in_reads\t{len(reads)}\t0\t{repeats(cons, motif)}\n")
                     continue
                 parts[side] = cons[::-1] if side == "start" else cons
-                rep.write(f"{name}\t{side}\tpatched\t{len(reads)}\t{len(cons)}\t{repeats(cons)}\n")
+                rep.write(f"{name}\t{side}\tpatched\t{len(reads)}\t{len(cons)}\t{repeats(cons, motif)}\n")
             full = parts["start"] + seq + parts["end"]
             fo.write(f">{name}\n")
             for i in range(0, len(full), 80):
