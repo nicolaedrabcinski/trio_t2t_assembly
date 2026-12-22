@@ -27,6 +27,7 @@ include { PBCPG                                    } from '../modules/methylatio
 include { MODKIT                                   } from '../modules/methylation/modkit'
 include { SYRI                                     } from '../modules/sv/syri'
 include { SVIM_ASM                                 } from '../modules/sv/svim_asm'
+include { JASMINE_MERGE as JASMINE_MERGE_HAP        } from '../modules/sv/jasmine'
 include { JASMINE_MERGE                            } from '../modules/sv/jasmine'
 include { REPEATMASKER                             } from '../modules/annotation/repeatmasker'
 include { REPEATMASKER_DB                          } from '../modules/annotation/repeatmasker_db'
@@ -284,11 +285,18 @@ workflow COMBINED_ASSEMBLY {
     SYRI(ch_asm.syri)
     SVIM_ASM(ch_asm.svim)
 
-    // Merge SV calls from both tools and both haplotypes
-    ch_merged_vcfs = SYRI.out.vcf
+    // Merge as in the paper: per haplotype the SVs found by both tools (min_support 2), then both haplotypes
+    // (min_support 1)
+    ch_hap_vcfs = SYRI.out.vcf
         .mix(SVIM_ASM.out.vcf)
+        .map { s, hap, vcf -> [[s, hap], vcf] }
+        .groupTuple(by: 0, size: 2)
+        .map { key, vcfs -> [key[0], key[1], vcfs, 2] }
+    JASMINE_MERGE_HAP(ch_hap_vcfs)
+    ch_merged_vcfs = JASMINE_MERGE_HAP.out.vcf
         .map { s, hap, vcf -> [s, vcf] }
         .groupTuple(by: 0)
+        .map { s, vcfs -> [s, 'merged', vcfs, 1] }
     JASMINE_MERGE(ch_merged_vcfs)
 
     // ── Step 8: Repeat annotation ────────────────────────────────────────────
@@ -373,7 +381,7 @@ workflow COMBINED_ASSEMBLY {
     stats_final        = SEQKIT_STATS_FINAL.out.stats
     inspector          = INSPECTOR.out.results
     merqury            = MERQURY.out.merqury_out
-    sv_merged          = JASMINE_MERGE.out.vcf
+    sv_merged          = JASMINE_MERGE.out.vcf.map { s, label, vcf -> [s, vcf] }
     annotation_rm      = REPEATMASKER.out.masked
     annotation_liftoff = LIFTOFF.out.gff3
     methylation_hifi   = PBCPG.out.cpg_bed
@@ -395,6 +403,7 @@ workflow COMBINED_ASSEMBLY {
                            MERQURY.out.versions,
                            SYRI.out.versions,
                            SVIM_ASM.out.versions,
+                           JASMINE_MERGE_HAP.out.versions,
                            JASMINE_MERGE.out.versions,
                            REPEATMASKER.out.versions,
                            LIFTOFF.out.versions,

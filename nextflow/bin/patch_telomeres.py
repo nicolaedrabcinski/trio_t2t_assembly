@@ -16,7 +16,7 @@ For every scaffold end:
   * otherwise         - reads aligned up to the outer edge of the window (within --max-gap bp) whose soft clip
                         runs past it carry the missing sequence; the clipped parts are cut to the length that at
                         least --min-reads reads support, a consensus is built with spoa, trimmed after its last
-                        telomeric repeat, and attached if it holds >= --min-repeats repeats.
+                        telomeric repeat, and attached if its outer --edge bp hold >= --min-repeats repeats.
 
 Writes the patched FASTA and a TSV report (one line per scaffold end).
 """
@@ -101,7 +101,9 @@ def main() -> None:
                 motif = MOTIF_REV if side == "start" else MOTIF     # start overhangs are reversed
                 cons = consensus([r[:keep] for r in reads])
                 cons = cons[: last_repeat_end(cons, motif)]
-                if repeats(cons, motif) < a.min_repeats:
+                # the telomere must sit at the new tip, as for an existing one (--edge): repeats scattered along a
+                # long overhang are not a telomere (trio1 hap2 chr18 start: 39 repeats over 12.7 kb, 1 in the tip)
+                if repeats(cons[-a.edge:], motif) < a.min_repeats:
                     rep.write(f"{name}\t{side}\tno_telomere_in_reads\t{len(reads)}\t0\t{repeats(cons, motif)}\n")
                     continue
                 parts[side] = cons[::-1] if side == "start" else cons
