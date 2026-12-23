@@ -17,6 +17,10 @@ process MERQURY {
     """
     export MERQURY=\$(which merqury.sh | xargs dirname)/../share/merqury
     merqury.sh ${hybrid_meryl} ${pat_asm} ${mat_asm} ${sample_id}
+    # merqury.sh exits 0 even when a step fails: require its main outputs
+    for f in ${sample_id}.qv ${sample_id}.completeness.stats; do
+        [ -s "\$f" ] || { echo "merqury: \$f missing or empty" >&2; exit 1; }
+    done
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":

@@ -23,7 +23,8 @@ process SCAFFOLD_BY_TEMPLATE {
     scaffold_by_template.py ${cands} \\
         --prefix ${sample_id}_${hap} \\
         --min-span ${params.scaffold_min_span} \\
-        --min-chrom-cov ${params.scaffold_min_chrom_cov}
+        --min-chrom-cov ${params.scaffold_min_chrom_cov} \\
+        --cov-tie ${params.scaffold_cov_tie}
     """
 
     stub:

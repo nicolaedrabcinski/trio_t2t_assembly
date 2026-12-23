@@ -15,6 +15,7 @@ process SYRI {
 
     script:
     """
+    set -o pipefail
     # SyRI needs the same chromosome set in both genomes ("Unequal number of chromosomes", trio1
     # 22.12.2026: chm13v2.0 has chrY and chrM, the daughter's haplotypes chr1-22 + X): the reference is
     # cut to the chromosomes of the assembly, whose names are <sample>_<hap>_<reference chromosome>
@@ -32,6 +33,8 @@ process SYRI {
         -q ${assembly} \\
         -F B \\
         --prefix ${sample_id}_${hap}.
+    # SyRI exits 0 on some fatal errors (e.g. the chromosome-count check, 22.12.2026)
+    [ -s ${sample_id}_${hap}.syri.vcf ] && [ -s ${sample_id}_${hap}.syri.out ] || { echo "SyRI produced no output" >&2; exit 1; }
 
     # SVs only (>= ${params.sv_min_len} bp and rearrangements), with SVTYPE, for Jasmine
     syri_sv_vcf.awk -v m=${params.sv_min_len} ${sample_id}_${hap}.syri.vcf > ${sample_id}_${hap}.syri.sv.vcf

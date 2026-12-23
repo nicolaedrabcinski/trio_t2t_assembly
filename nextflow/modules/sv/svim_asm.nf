@@ -2,7 +2,7 @@ process SVIM_ASM {
     tag "${sample_id}_${hap}"
     label 'process_medium'
     conda "${projectDir}/envs/svim_asm.lock.txt"
-    publishDir { "${params.outdir}/sv/${sample_id}/svim_asm" }, mode: params.publish_dir_mode, saveAs: { fn -> fn == 'versions.yml' ? null : fn }
+    publishDir { "${params.outdir}/sv/${sample_id}/svim_asm/${hap}" }, mode: params.publish_dir_mode, saveAs: { fn -> fn == 'versions.yml' ? null : fn }
 
     input:
     tuple val(sample_id), val(hap), path(assembly), path(ref)
@@ -13,6 +13,7 @@ process SVIM_ASM {
 
     script:
     """
+    set -o pipefail
     minimap2 -t ${task.cpus} -ax asm5 --cs -r2k ${ref} ${assembly} \\
         | samtools sort > ${sample_id}_${hap}_aln.bam
     samtools index ${sample_id}_${hap}_aln.bam
