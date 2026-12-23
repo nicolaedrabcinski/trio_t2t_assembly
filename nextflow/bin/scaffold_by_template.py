@@ -103,12 +103,23 @@ def assign(aln, qlen, min_frac):
             "strand": "+" if d["plus"] >= d["minus"] else "-",
             "pos": sum(x * m for x, m in d["mid"]) / w,
             "tspan": merge_len(d["t"]),
+            "tblocks": d["t"],
         }
     return out
 
 
-def choose(chrom, clen, per_asm, min_span):
-    """per_asm: {assembler: [(contig, info, length, tel_left, tel_right)]} -> (assembler, [records], mode)."""
+def union_cov(recs):
+    """Template bases covered by the contigs together (overlapping contigs counted once)."""
+    return merge_len([iv for r in recs for iv in r[1]["tblocks"]])
+
+
+def choose(chrom, clen, per_asm, min_span, cov_tie=0.02):
+    """per_asm: {assembler: [(contig, info, length, tel_left, tel_right)]} -> (assembler, [records], mode).
+
+    Scaffold mode: the assembler whose contigs cover the most template bases together; assemblers
+    within cov_tie (fraction of the chromosome) of the best are equivalent, and among them the one
+    with fewer contigs (fewer gaps) wins, then coverage, then telomeres. Summing per-contig spans
+    instead counted overlapping and redundant contigs twice and favoured fragmented assemblies."""
     singles = []
     for asm, recs in per_asm.items():
         for r in recs:
@@ -119,14 +130,11 @@ def choose(chrom, clen, per_asm, min_span):
     if singles:
         singles.sort(key=lambda x: x[:3], reverse=True)
         return singles[0][3], [singles[0][4]], "single"
-    best = None
-    for asm, recs in per_asm.items():
-        cov = sum(r[1]["tspan"] for r in recs)
-        tel = sum(r[3] + r[4] for r in recs)
-        key = (cov, -len(recs), tel)
-        if best is None or key > best[0]:
-            best = (key, asm, recs)
-    return best[1], sorted(best[2], key=lambda r: r[1]["pos"]), "scaffold"
+    scored = [(union_cov(recs), asm, recs) for asm, recs in per_asm.items()]
+    top = max(c for c, _, _ in scored)
+    close = [x for x in scored if x[0] >= top - cov_tie * clen]
+    cov, asm, recs = max(close, key=lambda x: (-len(x[2]), x[0], sum(r[3] + r[4] for r in x[2])))
+    return asm, sorted(recs, key=lambda r: r[1]["pos"]), "scaffold"
 
 
 def revcomp(s):
@@ -158,8 +166,8 @@ def run(args):
 
     chosen, picks = {}, []
     for chrom in sorted(per_chr, key=lambda c: (len(c), c)):
-        asm, recs, mode = choose(chrom, tlen_all[chrom], per_chr[chrom], args.min_span)
-        cov = sum(r[1]["tspan"] for r in recs) / tlen_all[chrom]
+        asm, recs, mode = choose(chrom, tlen_all[chrom], per_chr[chrom], args.min_span, args.cov_tie)
+        cov = union_cov(recs) / tlen_all[chrom]
         if cov < args.min_chrom_cov:               # spurious homology (e.g. chrY in a female): leave unplaced
             print(f"{args.prefix}: skip {chrom}: template coverage {cov:.3f} < {args.min_chrom_cov}", file=sys.stderr)
             continue
@@ -201,7 +209,7 @@ def run(args):
                 pos += len(s)
             full = "".join(seq)
             fa_out.write(f">{sid}\n{full}\n")
-            cov = sum(r[1]["tspan"] for r in recs) / tlen_all[chrom]
+            cov = union_cov(recs) / tlen_all[chrom]
             tsv.write(f"{chrom}\t{mode}\t{asm}\t{','.join(r[0] for r in recs)}\t{len(full)}\t{len(parts) - 1}\t{tel_l}\t{tel_r}\t{cov:.3f}\n")
 
     used = {(asm, r[0]) for asm, recs, _ in chosen.values() for r in recs}
@@ -232,7 +240,7 @@ def selftest():
     (d / "h.fa").write_text(f">x\n{'A' * 100}\n")
     (d / "h.paf").write_text("x\t100\t0\t100\t+\tchr2\t1000\t0\t100\t90\t100\t60\n")
     ns = argparse.Namespace(cand=[f"verkko={d}/v.fa:{d}/v.paf", f"hifiasm={d}/h.fa:{d}/h.paf"], prefix="T",
-                            out_dir=str(d), gap_size=100, min_span=0.95, min_block=10, min_assign_frac=0.3, tel_repeats=8, min_chrom_cov=0.3)
+                            out_dir=str(d), gap_size=100, min_span=0.95, min_block=10, min_assign_frac=0.3, tel_repeats=8, min_chrom_cov=0.3, cov_tie=0.02)
     run(ns)
     sel = {r.split("\t")[0]: r.split("\t") for r in (d / "T_selection.tsv").read_text().splitlines()[1:]}
     assert sel["chr1"][1] == "single" and sel["chr1"][6] == "True" and sel["chr1"][7] == "True", sel["chr1"]
@@ -244,6 +252,11 @@ def selftest():
     assert "junk" in (d / "T_unplaced.tsv").read_text() and "\tx\t" in (d / "T_unplaced.tsv").read_text()
     assert telomere_ends(left + "A" * 50, 8) == (True, False) and telomere_ends(right, 8) == (False, True)
     assert merge_len([(0, 10), (5, 15), (20, 25)]) == 20
+    # overlapping fragments must not beat one long contig: union 600 vs 580, within tie -> fewer contigs
+    rec = lambda n, ivs: (n, {"tspan": merge_len(ivs), "tblocks": ivs, "pos": ivs[0][0]}, 1, False, False)
+    frag = [rec("f1", [(0, 400)]), rec("f2", [(200, 600)]), rec("f3", [(100, 500)])]   # spans sum 1200
+    assert choose("chrZ", 1000, {"verkko": frag, "hifiasm": [rec("h1", [(10, 590)])]}, 0.95)[0] == "hifiasm"
+    assert choose("chrZ", 1000, {"verkko": frag, "hifiasm": [rec("h1", [(10, 400)])]}, 0.95)[0] == "verkko"
     print("selftest OK", file=sys.stderr)
 
 
@@ -257,6 +270,7 @@ def main():
     ap.add_argument("--min-block", type=int, default=10_000, help="ignore alignment blocks shorter than this (query bp)")
     ap.add_argument("--min-assign-frac", type=float, default=0.3, help="min fraction of a contig aligned to one chromosome")
     ap.add_argument("--min-chrom-cov", type=float, default=0.3, help="skip a chromosome whose selected contigs cover less than this fraction of the template")
+    ap.add_argument("--cov-tie", type=float, default=0.02, help="scaffold mode: assemblers within this fraction of the chromosome of the best union coverage tie; fewest contigs wins")
     ap.add_argument("--tel-repeats", type=int, default=8, help="min tandem telomeric repeats at a contig end")
     ap.add_argument("--selftest", action="store_true")
     args = ap.parse_args()
